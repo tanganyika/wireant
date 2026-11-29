@@ -4447,7 +4447,7 @@ dependencies = [
 [[package]]
 name = "wiremom"
 version = "0.1.0"
-source = "git+https://github.com/tanganyika/wiremom?branch=master#c14b55a5b96a52d88b45ca90c141107cc3bb7d46"
+source = "git+https://github.com/tanganyika/wiremom?branch=master#cf1eaea468b6e8768e6405ee3acf1ad8ac928da4"
 dependencies = [
  "complex-bessel",
  "num-complex",
