@@ -1054,6 +1054,29 @@ mod tests {
         assert!(deck(&a, &l, a.freq_mhz, &[]).unwrap().contains(&format!("LD 4 {tag} 1 1 5.0000000E1")));
     }
 
+    /// Lines and networks address both ends by node for NEC-5: a line from the middle of a
+    /// 4-segment feed wire to 30% along a 20-segment dipole is TL 2 2 1 6, and the same
+    /// ends carry an NT for a transformer.  (Checked against momwire's NEC-5 reader: the
+    /// same impedance as wiremom's within its convergence.)
+    #[test]
+    fn nec5_lines_end_on_nodes() {
+        let mut a = Antenna::default();
+        a.engine = Engine::External;
+        a.wires.push(crate::model::Wire { p1: [-5.0, 0.0, 10.0], p2: [5.0, 0.0, 10.0], r: 0.001, seg: 20, ..Default::default() });
+        a.wires.push(crate::model::Wire { p1: [0.0, -3.0, 10.0], p2: [0.0, -3.0, 10.4], r: 0.001, seg: 4, ..Default::default() });
+        a.sources.push(Source { wire: 1, pos: 0.5, ..Default::default() });
+        a.lines.push(TLine { a_wire: 1, a_pos: 0.5, b_wire: 0, b_pos: 0.3, z0: 300.0, length: 7.0, vf: 1.0, ..Default::default() });
+        let l = layout_as(&a, a.lambda(), true);
+        let d = deck(&a, &l, a.freq_mhz, &[]).unwrap();
+        assert!(d.contains("TL 2 2 1 6 ") && d.contains("EX 0 2 2 0 "), "{d}");
+        a.lines[0].transformer = Some(Transformer { ratio: 4.0, l_uh: 0.0, k: 1.0, q: 0.0 });
+        let d = deck(&a, &l, a.freq_mhz, &[]).unwrap();
+        assert!(d.contains("NT 2 2 1 6 "), "{d}");
+        // NEC-2/4: segment centres, with a segment added where an end sat on a boundary
+        let l = layout_as(&a, a.lambda(), false);
+        assert!(deck(&a, &l, a.freq_mhz, &[]).unwrap().contains("NT 2 3 1 7 "));
+    }
+
     #[test]
     fn tells_nec5_by_its_banner() {
         assert!(is_nec5_report(include_str!("testdata/nec5-dipole-free.out")));
