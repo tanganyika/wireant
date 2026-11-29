@@ -150,6 +150,10 @@ pub struct App {
     threads: usize,
     max_threads: usize,
     calc: Option<FullResult>,
+    /// The antenna `calc` was calculated for, and the one a running calculation is for:
+    /// the View tab only draws a result's mesh and currents while the geometry still matches.
+    calc_ant: Option<Antenna>,
+    calc_for: Option<Antenna>,
     history: Vec<CalcResult>,
     sweep: Option<SweepResult>,
     sweep_f0: f64,
@@ -307,6 +311,8 @@ impl App {
             threads: max_threads,
             max_threads,
             calc: None,
+            calc_ant: None,
+            calc_for: None,
             history: Vec::new(),
             sweep: None,
             sweep_f0: 0.0,
@@ -581,6 +587,7 @@ impl App {
         }
         let (tx, rx) = channel();
         let a = self.ant.clone();
+        self.calc_for = Some(a.clone());
         let n = self.threads;
         let ctx = ctx.clone();
         let p = self.new_progress();
@@ -644,6 +651,7 @@ impl App {
                     }
                     self.history.push(r.result.clone());
                     self.calc = Some(r);
+                    self.calc_ant = self.calc_for.take();
                 }
                 Ok(Err(e)) if e == STOPPED => self.status = "Calculation stopped.".into(),
                 Ok(Err(e)) => {
@@ -2293,13 +2301,18 @@ impl App {
                 }
             }
         });
+        // a result calculated before the geometry was changed would show the old wires
+        let view_calc = self.calc.as_ref().filter(|_| self.calc_ant.as_ref().is_some_and(|a| same_geometry(a, &self.ant)));
+        if self.calc.is_some() && view_calc.is_none() && (self.view.show_current || self.view.show_segments) {
+            ui.label(RichText::new("The antenna has changed since the last calculation: press Calculate to see its currents and segments.").small().color(Color32::GRAY));
+        }
         // the view with scroll bars to move it left/right and up/down
         let avail = ui.available_size();
         let bar = 16.0;
         let view_size = Vec2::new((avail.x - bar - 6.0).max(100.0), (avail.y - bar - 6.0).max(100.0));
         let mut edits = Vec::new();
         ui.horizontal(|ui| {
-            edits = plots::view3d(ui, view_size, &self.ant, self.calc.as_ref(), &mut self.view);
+            edits = plots::view3d(ui, view_size, &self.ant, view_calc, &mut self.view);
             let r = scroll_range(view_size.y, self.view.zoom, self.view.pan.y);
             ui.spacing_mut().slider_width = view_size.y;
             ui.add(
@@ -3275,4 +3288,9 @@ mod tests {
         a.ground.kind = GroundKind::Free;
         assert!(not_saved(&a, true, false).is_empty(), "no second ground in free space");
     }
+}
+
+/// Whether a result calculated for `a` still fits `b`'s wires and segments.
+fn same_geometry(a: &Antenna, b: &Antenna) -> bool {
+    a.wires == b.wires && a.seg == b.seg && a.ground.kind == b.ground.kind && a.ground.add_height == b.ground.add_height
 }
