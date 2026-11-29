@@ -67,6 +67,8 @@ struct Piece {
 }
 
 struct Layout {
+    /// written for NEC-5, which places sources, loads and lines at nodes, not segment centres
+    nec5: bool,
     pieces: Vec<Piece>,
     /// per original wire: indices into `pieces`
     by_wire: Vec<Vec<usize>>,
@@ -79,10 +81,16 @@ fn lerp(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] {
 
 /// Same segmentation as the built-in solver, grouped into runs of equal segments (one GW each).
 /// A feed or load nearer a segment boundary than a segment centre (where the built-in engines
-/// put it, on the node) gets one more segment in its run, because NEC puts sources at segment
-/// centres: a centre feed on an even count then sits on the middle segment of an odd one,
-/// rather than half a segment to one side.
+/// put it, on the node) gets one more segment in its run, because NEC-2 and NEC-4 put sources
+/// at segment centres: a centre feed on an even count then sits on the middle segment of an
+/// odd one, rather than half a segment to one side.  NEC-5 puts them at nodes, as the
+/// built-in engines do, so for it a feed nearer a segment centre gets the extra segment
+/// instead, which puts a node there.
 fn layout(ant: &Antenna, lambda: f64) -> Layout {
+    layout_as(ant, lambda, ant.engine == Engine::External && external_is_nec5())
+}
+
+fn layout_as(ant: &Antenna, lambda: f64, nec5: bool) -> Layout {
     let dz = if ant.ground.kind != GroundKind::Free { ant.ground.add_height } else { 0.0 };
     let buried = buried_allowed(ant);
     let mut pieces = Vec::new();
@@ -135,9 +143,12 @@ fn layout(ant: &Antenna, lambda: f64) -> Layout {
                 let d = f * len;
                 if d > s0 && d < s0 + run_len {
                     let k = (d - s0) / run.1;
-                    // within a quarter segment of a boundary (a feed at 50.5% of a wire
-                    // with an even count, as EZNEC files often have, counts as central)
-                    if (k - k.round()).abs() < 0.25 && k.round() > 0.0 && k.round() < run.0 as f64 {
+                    // NEC-2/4: within a quarter segment of a boundary (a feed at 50.5% of a
+                    // wire with an even count, as EZNEC files often have, counts as central);
+                    // NEC-5, which feeds at nodes: within a quarter segment of a centre
+                    let off = (k - k.round()).abs();
+                    let bump = if nec5 { off > 0.25 } else { off < 0.25 && k.round() > 0.0 && k.round() < run.0 as f64 };
+                    if bump {
                         run.0 += 1;
                         run.1 = run_len / run.0 as f64;
                     }
@@ -164,7 +175,7 @@ fn layout(ant: &Antenna, lambda: f64) -> Layout {
             }
         }
     }
-    Layout { pieces, by_wire, total_segs: total }
+    Layout { nec5, pieces, by_wire, total_segs: total }
 }
 
 /// Wires may go into the ground: the external program (NEC-4 and later) over real
@@ -189,23 +200,42 @@ fn surface_split(a: [f64; 3], b: [f64; 3], n: usize) -> Option<(usize, usize, [f
 }
 
 /// (tag, segment) of the segment whose centre is closest to `pos` along wire `wire`.
-fn locate(ant: &Antenna, lay: &Layout, wire: usize, pos: f64) -> Option<(usize, usize)> {
+/// Where a source, load or line end at `pos` along `wire` goes in the deck: (tag, field).
+/// For NEC-2 and NEC-4 the field is the segment (from 1) whose centre is nearest.  For NEC-5
+/// it is the nearest node, the boundary at the end of segment n, with node 0 (a GW's
+/// start) written -1 as NEC-5 reads it.  Nodes inside the wire come first; its two ends
+/// only when it has no other.
+fn locate(ant: &Antenna, lay: &Layout, wire: usize, pos: f64) -> Option<(usize, i64)> {
     let w = ant.wires.get(wire)?;
     let target = lerp(w.p1, w.p2, pos);
     let dz = if ant.ground.kind != GroundKind::Free { ant.ground.add_height } else { 0.0 };
     let target = [target[0], target[1], target[2] + dz];
-    let mut best: Option<(f64, usize, usize)> = None;
-    for &pi in lay.by_wire.get(wire)? {
-        let p = &lay.pieces[pi];
-        for k in 0..p.nseg {
-            let c = lerp(p.a, p.b, (k as f64 + 0.5) / p.nseg as f64);
-            let d = (0..3).map(|i| (c[i] - target[i]).powi(2)).sum::<f64>();
-            if best.map(|b| d < b.0).unwrap_or(true) {
-                best = Some((d, p.tag, k + 1));
+    let dist = |c: [f64; 3]| (0..3).map(|i| (c[i] - target[i]).powi(2)).sum::<f64>();
+    let list = lay.by_wire.get(wire)?;
+    // candidates: (point, tag, field)
+    let mut cands: Vec<([f64; 3], usize, i64)> = Vec::new();
+    if lay.nec5 {
+        for (j, &pi) in list.iter().enumerate() {
+            let p = &lay.pieces[pi];
+            // a piece's end inside the wire is a node of it too (the next piece starts there)
+            let last = if j + 1 < list.len() { p.nseg } else { p.nseg - 1 };
+            cands.extend((1..=last).map(|k| (lerp(p.a, p.b, k as f64 / p.nseg as f64), p.tag, k as i64)));
+        }
+        if cands.is_empty() {
+            // a one-segment wire: only its ends
+            for &pi in list {
+                let p = &lay.pieces[pi];
+                cands.push((p.a, p.tag, -1));
+                cands.push((p.b, p.tag, p.nseg as i64));
             }
         }
+    } else {
+        for &pi in list {
+            let p = &lay.pieces[pi];
+            cands.extend((0..p.nseg).map(|k| (lerp(p.a, p.b, (k as f64 + 0.5) / p.nseg as f64), p.tag, k as i64 + 1)));
+        }
     }
-    best.map(|b| (b.1, b.2))
+    cands.into_iter().map(|(c, t, f)| (dist(c), t, f)).min_by(|x, y| x.0.total_cmp(&y.0)).map(|b| (b.1, b.2))
 }
 
 fn num(x: f64) -> String {
@@ -293,7 +323,11 @@ fn deck(ant: &Antenna, lay: &Layout, freq_mhz: f64, rps: &[String]) -> Result<St
     for l in &ant.loads {
         let (tag, seg) = locate(ant, lay, l.wire, l.pos).ok_or_else(|| format!("Load on wire {} has no place to sit.", l.wire + 1))?;
         let z = l.impedance(freq_mhz * 1e6);
-        d += &format!("LD 4 {} {} {} {} {}\n", tag, seg, seg, num(z.re), num(z.im));
+        if lay.nec5 {
+            d += &format!("LD 4 {} {} 0 {} {}\n", tag, seg, num(z.re), num(z.im));
+        } else {
+            d += &format!("LD 4 {} {} {} {} {}\n", tag, seg, seg, num(z.re), num(z.im));
+        }
     }
     // transmission lines: NEC-2 lines travel at c, so a velocity factor becomes a
     // longer electrical length; negative Z0 = reversed
@@ -354,7 +388,7 @@ fn run(deck: &str, engine: Engine) -> Result<String, String> {
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let res = std::fs::write(dir.join("in.nec"), deck)
         .map_err(|e| e.to_string())
-        .and_then(|_| if engine == Engine::External { run_external(&dir, deck) } else { run_nec2c(&dir) });
+        .and_then(|_| if engine == Engine::External { run_external(&dir, deck, true) } else { run_nec2c(&dir) });
     let _ = std::fs::remove_dir_all(&dir);
     res
 }
@@ -424,9 +458,51 @@ fn take_slot(limit: usize) -> Slot {
     Slot(&S)
 }
 
+/// Whether the external program is NEC-5, which reads the second field of EX, LD 4, TL and
+/// NT as a node rather than a segment.  Found once by running a small dipole deck through
+/// it and reading which NEC its report says it is, then kept until the program, its
+/// arguments or the file itself change.  A program that can't be asked counts as NEC-4.
+pub fn external_is_nec5() -> bool {
+    static CACHE: std::sync::Mutex<Option<(String, bool)>> = std::sync::Mutex::new(None);
+    let s = crate::settings::get();
+    let prog = s.nec_path.trim().to_string();
+    let Ok(meta) = std::fs::metadata(&prog) else { return false };
+    let stamp = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos()).unwrap_or(0);
+    let key = format!("{prog}\n{}\n{}\n{}\n{stamp}", s.nec_args, s.nec_stdin, meta.len());
+    let mut c = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((k, v)) = c.as_ref() {
+        if *k == key {
+            return *v;
+        }
+    }
+    // valid in both dialects: segment 3 of 5, or node 3
+    const PROBE: &str = "CM wireant: which NEC is this?\nCE\nGW 1 5 0 -0.25 0 0 0.25 0 0.001\nGE 0\nEX 0 1 3 0 1 0\nFR 0 1 0 0 299.8 0\nXQ\nEN\n";
+    static N: AtomicU64 = AtomicU64::new(0);
+    let dir = std::env::temp_dir().join(format!("wireant-probe-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let answer = std::fs::create_dir_all(&dir)
+        .ok()
+        .and_then(|_| std::fs::write(dir.join("in.nec"), PROBE).ok())
+        .and_then(|_| run_external(&dir, PROBE, false).ok())
+        .map(|report| is_nec5_report(&report));
+    let _ = std::fs::remove_dir_all(&dir);
+    match answer {
+        Some(v) => {
+            *c = Some((key, v));
+            v
+        }
+        // not cached: the calculation itself will say what is wrong with the program
+        None => false,
+    }
+}
+
+/// A NEC-5 report names itself in its banner ("NUMERICAL ELECTROMAGNETICS CODE (NEC-5)").
+fn is_nec5_report(text: &str) -> bool {
+    text.lines().take(60).any(|l| l.contains("ELECTROMAGNETICS CODE") && l.contains("NEC-5"))
+}
+
 /// Runs the user's own NEC program (File → Preferences) in `dir` on in.nec.  The report is
 /// taken from out.txt, any other file it wrote, or its standard output, whichever has one.
-fn run_external(dir: &std::path::Path, deck: &str) -> Result<String, String> {
+fn run_external(dir: &std::path::Path, deck: &str, keep_last: bool) -> Result<String, String> {
     use std::io::Write;
     use std::process::Stdio;
     let s = crate::settings::get();
@@ -472,7 +548,7 @@ fn run_external(dir: &std::path::Path, deck: &str) -> Result<String, String> {
     };
     // keep the last run so its input and output can be looked at (and sent on)
     let keep = external_last_dir();
-    if std::fs::create_dir_all(&keep).is_ok() {
+    if keep_last && std::fs::create_dir_all(&keep).is_ok() {
         let _ = std::fs::write(keep.join("in.nec"), deck);
         let _ = std::fs::write(keep.join("out.txt"), report.as_deref().unwrap_or(&out));
         let _ = std::fs::write(keep.join("stdout.txt"), &stdout);
@@ -924,7 +1000,7 @@ mod tests {
             let (tag, seg) = locate(&a, &lay, 0, pos).unwrap();
             let p = lay.pieces.iter().find(|p| p.tag == tag).unwrap();
             let before: usize = lay.by_wire[0].iter().map(|&i| &lay.pieces[i]).take_while(|q| q.tag != tag).map(|q| q.nseg).sum();
-            assert_eq!(before + seg, (n + 1) / 2, "pos {pos}: segment {seg} of piece {} ({} segments)", p.tag, p.nseg);
+            assert_eq!(before + seg as usize, (n + 1) / 2, "pos {pos}: segment {seg} of piece {} ({} segments)", p.tag, p.nseg);
         }
         // a feed well off a boundary is left where it is
         let mut a = Antenna::example(0);
@@ -932,6 +1008,57 @@ mod tests {
         a.sources[0].pos = 0.52;
         let lay = layout(&a, a.lambda());
         assert_eq!(lay.by_wire[0].iter().map(|&p| lay.pieces[p].nseg).sum::<usize>(), 24);
+    }
+
+    /// NEC-5 reads EX/LD 4/TL/NT's second field as a node (the end of segment n), so a
+    /// NEC-5 deck puts each at the nearest node and keeps the built-in segmentation.  The
+    /// buried-radial vertical sent for the NEC-5 check: fed at the end of segment 1 of 44,
+    /// NEC-2/4 got 45 segments and segment 2, which NEC-5 read as node 2, 0.24 m up.
+    #[test]
+    fn nec5_sources_sit_on_nodes() {
+        let mut a = Antenna::default();
+        a.wires.push(crate::model::Wire { p1: [0.0, 0.0, 0.0], p2: [0.0, 0.0, 5.3], r: 0.005, seg: 44, ..Default::default() });
+        a.sources.push(Source { wire: 0, pos: 1.0 / 44.0, ..Default::default() });
+        a.engine = Engine::External;
+        let segs = |l: &Layout| -> usize { l.by_wire[0].iter().map(|&p| l.pieces[p].nseg).sum() };
+        let n4 = layout_as(&a, a.lambda(), false);
+        assert_eq!((segs(&n4), locate(&a, &n4, 0, a.sources[0].pos)), (45, Some((1, 2))));
+        let n5 = layout_as(&a, a.lambda(), true);
+        assert_eq!((segs(&n5), locate(&a, &n5, 0, a.sources[0].pos)), (44, Some((1, 1))));
+        assert!(deck(&a, &n5, a.freq_mhz, &[]).unwrap().contains("EX 0 1 1 0 "));
+        // a centre feed: on the middle node, with a segment added to an odd count
+        for (n, want) in [(21, (22, 11)), (24, (24, 12))] {
+            let mut d = Antenna::example(0);
+            d.wires[0].seg = n;
+            d.sources[0].pos = 0.5;
+            let l = layout_as(&d, d.lambda(), true);
+            assert_eq!((segs(&l), locate(&d, &l, 0, 0.5).unwrap().1), (want.0, want.1 as i64), "{n} segments");
+        }
+    }
+
+    /// NEC-5's node 0 (a wire's start) is written -1, and an LD 4 carries the node with a
+    /// zero end code, as EZNEC writes them for NEC-5.
+    #[test]
+    fn nec5_node_zero_and_loads() {
+        let mut a = Antenna::example(0);
+        a.wires.push(crate::model::Wire { p1: [0.0, 1.0, 0.0], p2: [0.0, 1.0, 0.1], r: 0.001, seg: 1, ..Default::default() });
+        a.loads.push(Load { wire: 1, pos: 0.2, kind: LoadKind::Rx { r: 50.0, x: 0.0 } });
+        a.engine = Engine::External; // explicit segment counts as they are
+        let l = layout_as(&a, a.lambda(), true);
+        let tag = l.pieces[l.by_wire[1][0]].tag;
+        assert_eq!(locate(&a, &l, 1, 0.2), Some((tag, -1)));
+        assert!(deck(&a, &l, a.freq_mhz, &[]).unwrap().contains(&format!("LD 4 {tag} -1 0 5.0000000E1 0.0000000E0")));
+        // NEC-2/4 keep the segment range
+        let l = layout_as(&a, a.lambda(), false);
+        let tag = l.pieces[l.by_wire[1][0]].tag;
+        assert!(deck(&a, &l, a.freq_mhz, &[]).unwrap().contains(&format!("LD 4 {tag} 1 1 5.0000000E1")));
+    }
+
+    #[test]
+    fn tells_nec5_by_its_banner() {
+        assert!(is_nec5_report(include_str!("testdata/nec5-dipole-free.out")));
+        assert!(!is_nec5_report("                                *  NUMERICAL ELECTROMAGNETICS CODE (NEC-4.2)  *\n"));
+        assert!(!is_nec5_report(" ANTENNA INPUT PARAMETERS\n"));
     }
 
     /// A real NEC-5 report (NEC5CL x13) for the free-space dipole deck, cut to the parts
