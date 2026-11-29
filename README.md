@@ -262,14 +262,24 @@ bundled, but if you have a copy the program can run it, as EZNEC Pro does. Under
 **Save and test** calculates the half-wave dipole with it. Then choose **External NEC**
 under Calculate → Engine (or make it the start-up engine).
 
-Each calculation writes the same NEC card deck as the NEC-2 engine (`GW`, `GN`, `LD`, `TL`,
-`EX`, `FR`, `RP`, …) to `in.nec` in a temporary folder and runs the program there. The report
-is read from `out.txt`, any other file the program writes, or what it prints, using the
-NEC-2 report layout ("ANTENNA INPUT PARAMETERS", "RADIATION PATTERNS"). This is
-**experimental**: it has been checked with stand-in programs, not with NEC-4 or NEC-5
-themselves, whose input cards and report layout may differ. The last run's input,
-output and messages are kept (Preferences shows where) so that a run that fails can be
-looked at and the reader adjusted.
+Each calculation writes a NEC card deck (`GW`, `GE`, `GN`, `LD`, `TL`, `EX`, `FR`, `RP`, …)
+to `in.nec` in a temporary folder and runs the program there. The report is read from
+`out.txt`, any other file the program writes, or what it prints ("ANTENNA INPUT
+PARAMETERS", "RADIATION PATTERNS"). The deck follows what EZNEC writes:
+
+- NEC-5 (told from NEC-4 by its banner on a first test run, kept per program) gets
+  sources, loads and line ends on segment ends (nodes, with a wire's start node as `-1`);
+  NEC-4 gets them on segment centres.
+- `GE -1` when any wire is below the ground, `GE 1` over ground otherwise, `GE 0` in free
+  space (NEC-5 with a second field, `-1`, as EZNEC writes it).
+
+Where wires join at or below the ground surface, wireant checks that NEC's segment
+currents balance there and warns if they don't (NEC may not have joined the wires, and
+its results can't then be trusted). It is still **experimental**: checked with real
+NEC-5 on a 20 m vertical over 32 buried radials, run both from wireant and from EZNEC,
+which agree with wiremom (30.6% and 33.7% efficiency for 5 m and 8 m radials, against
+NEC-5's 30.65% and 33.78%), but not with NEC-4. The last run's input, output and
+messages are kept (Preferences shows where) so that a run that fails can be looked at.
 
 ## Known limitations
 

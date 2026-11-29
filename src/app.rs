@@ -2695,7 +2695,7 @@ fn engine_pick(ui: &mut egui::Ui, id: &str, e: &mut Engine) {
         }
     })
     .response
-    .on_hover_text("wiremom (default): built-in MPIE solver (triangle currents, Galerkin) with Sommerfeld real ground, wires in the ground, transmission lines and plates; multi-threaded in-process.\nMININEC: the original's method, real ground only in the far field.\nNEC-2: public-domain NEC-2 (nec2c) with Sommerfeld-Norton real ground; each calculation runs as its own process, sweeps run many at once.\nExternal NEC: your own copy of NEC-4, NEC-5 or another NEC program (File → Preferences), given the same card deck as NEC-2.");
+    .on_hover_text("wiremom (default): built-in MPIE solver (triangle currents, Galerkin) with Sommerfeld real ground, wires in the ground, transmission lines and plates; multi-threaded in-process.\nMININEC: the original's method, real ground only in the far field.\nNEC-2: public-domain NEC-2 (nec2c) with Sommerfeld-Norton real ground; each calculation runs as its own process, sweeps run many at once.\nExternal NEC: your own copy of NEC-4, NEC-5 or another NEC program (File → Preferences), given the deck EZNEC would write for it.");
 }
 
 /// A length held in metres, edited in millimetres.

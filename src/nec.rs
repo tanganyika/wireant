@@ -902,7 +902,10 @@ pub fn calculate(ant: &Antenna, prog: &crate::progress::Progress) -> Result<Full
         warnings.push(NEC2_GROUND_CONNECTED.to_string());
     }
     if ant.engine == Engine::External {
-        warnings.push("Calculated by the external NEC program with the same card deck as NEC-2 (experimental).".to_string());
+        warnings.push("Calculated by the external NEC program (experimental).".to_string());
+        if buried_allowed(ant) && crate::wm::has_buried(ant) {
+            warnings.extend(junction_balance(&lay, &rep.seg_cur_c));
+        }
     }
     if second_medium(ant).is_some() && ant.ground.second.fresnel {
         warnings.push("NEC takes the second ground at each ray's reflection point; the Fresnel-zone transition needs the wiremom or MININEC engine.".to_string());
@@ -925,6 +928,68 @@ pub fn calculate(ant: &Antenna, prog: &crate::progress::Progress) -> Result<Full
 }
 
 /// The deck's segments as a mesh for the 3D view, one entry per original wire.
+/// Kirchhoff's current law where wires meet at the ground surface or below it, from the
+/// segment currents the external program printed.  At a join, the currents leaving it
+/// along every wire add to zero; a deck that doesn't tell NEC-4 or NEC-5 the wires are
+/// buried (GE 1 rather than GE -1, as wireant 0.12.2 wrote) can leave the join unmade,
+/// and then they don't: in one such NEC-5 run a vertical carried 20 mA into its buried
+/// stub, which carried 13 mA, and the radials 4 mA between them.  The currents are at
+/// segment centres, half a segment from the join, so a small mismatch is normal; one
+/// warning per join whose imbalance is more than a quarter of its largest current.
+fn junction_balance(lay: &Layout, cur: &[num_complex::Complex64]) -> Vec<String> {
+    let total: usize = lay.pieces.iter().map(|p| p.nseg).sum();
+    if cur.len() < total {
+        return vec![];
+    }
+    // (point, wire, current leaving the point along the wire)
+    let mut ends: Vec<([f64; 3], usize, num_complex::Complex64)> = Vec::new();
+    let mut k = 0;
+    for p in &lay.pieces {
+        if p.nseg > 0 {
+            ends.push((p.a, p.wire, cur[k]));
+            ends.push((p.b, p.wire, -cur[k + p.nseg - 1]));
+        }
+        k += p.nseg;
+    }
+    let tol = 1e-6;
+    let same = |a: [f64; 3], b: [f64; 3]| (0..3).all(|i| (a[i] - b[i]).abs() <= tol * a[i].abs().max(b[i].abs()).max(1.0));
+    let mut done = vec![false; ends.len()];
+    let mut out = Vec::new();
+    for i in 0..ends.len() {
+        if done[i] || ends[i].0[2] > tol {
+            continue;
+        }
+        let at: Vec<usize> = (i..ends.len()).filter(|&j| !done[j] && same(ends[i].0, ends[j].0)).collect();
+        for &j in &at {
+            done[j] = true;
+        }
+        if at.len() < 2 {
+            continue;
+        }
+        let sum: num_complex::Complex64 = at.iter().map(|&j| ends[j].2).sum();
+        let big = at.iter().map(|&j| ends[j].2.norm()).fold(0.0, f64::max);
+        if big > 0.0 && sum.norm() > 0.25 * big {
+            let mut wires: Vec<usize> = at.iter().map(|&j| ends[j].1 + 1).collect();
+            wires.sort();
+            wires.dedup();
+            let place = if wires.len() > 4 {
+                format!("wires {}, {} and {} others meet", wires[0], wires[1], wires.len() - 2)
+            } else if wires.len() == 1 {
+                format!("wire {} crosses the ground surface", wires[0])
+            } else {
+                let (last, rest) = wires.split_last().unwrap();
+                format!("wires {} and {last} meet", rest.iter().map(|w| w.to_string()).collect::<Vec<_>>().join(", "))
+            };
+            let p = ends[i].0;
+            out.push(format!(
+                "NEC's currents don't balance where {place} ({:.3}, {:.3}, {:.3} m): {:.1} mA goes unaccounted for, against {:.1} mA in the largest. NEC may not have joined the wires there, so its results for this antenna can't be trusted.",
+                p[0], p[1], p[2], sum.norm() * 1e3, big * 1e3
+            ));
+        }
+    }
+    out
+}
+
 fn deck_mesh(ant: &Antenna, lay: &Layout) -> mom::Mesh {
     let mut segs = Vec::new();
     let mut wire_segs = vec![(0, 0); ant.wires.len()];
@@ -1037,6 +1102,41 @@ mod tests {
         assert_eq!(locate(&a, &l, 0, 1.0), Some((1, 43)));
         // the stub's ends are both joined
         assert_eq!(locate(&a, &l, 1, 0.9).map(|t| t.1), Some(1));
+    }
+
+    /// The current-balance check at buried joins: quiet when Kirchhoff's law holds (as in
+    /// EZNEC's GE -1 run of the 32 x 5 m model through NEC-5), a warning at each join where
+    /// it doesn't (as in the GE 1 run: 20 mA up the vertical, 13 mA the same way in the stub).
+    #[test]
+    fn buried_joins_balance() {
+        use num_complex::Complex64 as C;
+        let mut a = Antenna::example(3);
+        a.ground.kind = GroundKind::Real;
+        a.engine = Engine::External;
+        a.wires = vec![crate::model::Wire::new([0.0, 0.0, 0.0], [0.0, 0.0, 5.3], 0.005), crate::model::Wire::new([0.0, 0.0, 0.0], [0.0, 0.0, -0.1], 0.005)];
+        a.wires[0].seg = 22;
+        a.wires[1].seg = 1;
+        for k in 0..4 {
+            let ang = k as f64 * std::f64::consts::FRAC_PI_2;
+            let mut r = crate::model::Wire::new([0.0, 0.0, -0.1], [5.0 * ang.cos(), 5.0 * ang.sin(), -0.1], 0.001);
+            r.seg = 20;
+            a.wires.push(r);
+        }
+        let l = layout_as(&a, a.lambda(), true);
+        let i0 = C::new(0.020, -0.016);
+        let fill = |stub: C, radial: C| -> Vec<C> {
+            l.pieces.iter().flat_map(|p| std::iter::repeat(match p.wire { 0 => i0, 1 => stub, _ => radial }).take(p.nseg)).collect()
+        };
+        // balanced: the stub carries the vertical's current down, the radials share it
+        // (the 2% left over is the segment-centre offset seen in NEC-5's run)
+        assert!(junction_balance(&l, &fill(-i0, -i0 * 0.98 / 4.0)).is_empty());
+        // NEC didn't make the joins
+        let w = junction_balance(&l, &fill(i0 * 0.65, -i0 * 0.2 / 4.0));
+        assert_eq!(w.len(), 2, "{w:?}");
+        assert!(w[0].contains("wires 1 and 2 meet (0.000, 0.000, 0.000 m)"), "{}", w[0]);
+        assert!(w[1].contains("wires 2, 3 and 3 others meet"), "{}", w[1]);
+        // too few currents (an unreadable report): no verdict
+        assert!(junction_balance(&l, &[]).is_empty());
     }
 
     /// A single segment through the surface becomes two.

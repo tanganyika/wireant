@@ -209,6 +209,16 @@ pub fn build_mesh(ant: &Antenna, lambda: f64) -> Result<Mesh, String> {
             // message text from the original (english.mmn mainmes0)
             return Err(format!("Antenna or part of antenna is under ground. Increase height! (wire {})", wi + 1));
         }
+        // A wire lying in the ground plane: its image falls on it, and MININEC gave nonsense
+        // (a 10 m wire at z = 0 over average ground: 0.07 + j0 ohm, all the power lost in the
+        // wire).  NEC-2 refuses it too (SEGMENT LIES IN GROUND PLANE).  Ends touching the
+        // ground, as at a vertical's base, are fine.
+        if grounded && ant.engine == Engine::Mininec && p1[2].abs() < 1e-6 && p2[2].abs() < 1e-6 {
+            return Err(format!(
+                "Wire {} lies on the ground (height 0 at both ends), which the MININEC engine can't model. Raise it a little, or use the wiremom engine, which models wires on or in real ground.",
+                wi + 1
+            ));
+        }
         let lens = wire_segment_lengths(len, lambda, w.seg, w.r, &ant.seg);
         let dirv = scale(sub(p2, p1), 1.0 / len);
         let start = segs.len();
@@ -1419,6 +1429,23 @@ mod tests {
         println!("monopole Z={:.2} ga={:.2} el={}", r.z, r.ga_dbi, r.el_max);
         assert!(r.z.re > 30.0 && r.z.re < 45.0);
         assert!((r.ga_dbi - 5.15).abs() < 0.3);
+    }
+
+    /// MININEC refuses a wire lying at height 0 over ground, but not a vertical standing on it.
+    #[test]
+    fn mininec_refuses_a_wire_on_the_ground() {
+        let mut a = Antenna::example(3);
+        a.engine = Engine::Mininec;
+        a.ground.kind = GroundKind::Real;
+        assert!(calculate(&a).is_ok());
+        a.wires.push(Wire::new([0.0, 0.0, 0.0], [10.0, 0.0, 0.0], 0.001));
+        let e = calculate(&a).err().unwrap();
+        assert!(e.contains(&format!("Wire {} lies on the ground", a.wires.len())), "{e}");
+        a.ground.add_height = 0.05;
+        assert!(calculate(&a).is_ok());
+        a.ground.add_height = 0.0;
+        a.ground.kind = GroundKind::Free;
+        assert!(calculate(&a).is_ok());
     }
 
     #[test]

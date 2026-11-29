@@ -139,7 +139,8 @@ The View tab draws the profiles as brown lines from the origin.
   wire that goes through the surface gets a segment end at Z = 0, as NEC needs. Wires lying in
   the surface at Z = 0 can't go to NEC: put them a little into the soil and join them with a short
   wire.
-- NEC-2 and MININEC can't model wires in the ground.
+- NEC-2 and MININEC can't model wires in the ground. MININEC also refuses a wire lying at Z = 0
+  over ground (a vertical standing on it is fine); use wiremom for those.
 
 ## Why a wire lying on the ground is hard to model
 

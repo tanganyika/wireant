@@ -39,6 +39,16 @@ it, as EZNEC Pro does. Under **File → Preferences → External NEC program**:
 
 **Save and test** calculates a half-wave dipole with it. Then choose **External NEC** as the engine.
 
-Each calculation writes a NEC-2 card deck and runs the program on it, then reads its report. This
-has not yet been tried with real NEC-4 or NEC-5, whose cards and report layout may differ. The
-last run's files are kept so that a failed run can be looked into; Preferences shows where.
+Each calculation writes a NEC card deck and runs the program on it, then reads its report. The
+program tells NEC-5 from NEC-4 by its banner on a first test run. For NEC-5 the sources, loads and
+line ends go on segment ends (nodes), as NEC-5 reads them; for NEC-4 on segment centres. A model with
+wires below the ground gets the card that tells NEC they are buried (GE -1), as EZNEC writes it.
+
+Where wires join at or below the ground surface, the program checks that NEC's currents add up
+there (what flows in flows out) and warns if they don't: NEC may not have joined the wires, and
+then its results can't be trusted.
+
+This has been checked with real NEC-5 on a vertical with 32 buried radials, run both from this
+program and from EZNEC; it agrees with the wiremom engine to within 0.1 percentage point of
+efficiency and 3 Ω of reactance. NEC-4 has not been tried. The last run's files are kept so that a
+failed run can be looked into; Preferences shows where.
