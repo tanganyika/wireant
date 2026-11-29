@@ -857,7 +857,9 @@ pub fn write(ant: &Antenna) -> String {
             format!("{:.6E}", w.r.abs())
         );
     }
-    o += if grounded { "GE 1\n" } else { "GE 0\n" };
+    // wires in the soil (real ground): GE -1, as EZNEC writes for NEC-4.2 and NEC-5
+    let below = ant.ground.kind == GroundKind::Real && ant.wires.iter().any(|w| w.p1[2] + dz < -1e-6 || w.p2[2] + dz < -1e-6);
+    o += if below { "GE -1\n" } else if grounded { "GE 1\n" } else { "GE 0\n" };
     match ant.ground.kind {
         GroundKind::Free => {}
         GroundKind::Perfect => o += "GN 1\n",

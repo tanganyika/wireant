@@ -215,6 +215,22 @@ fn locate(ant: &Antenna, lay: &Layout, wire: usize, pos: f64) -> Option<(usize, 
     // candidates: (point, tag, field)
     let mut cands: Vec<([f64; 3], usize, i64)> = Vec::new();
     if lay.nec5 {
+        // A wire end joined to another wire, or standing on the ground, is a node an object
+        // can sit at too (EZNEC puts a base feed there, at z = 0); a free end isn't.
+        let tol = 1e-6 * w.length().max(1.0);
+        let joined = |pt: [f64; 3]| {
+            (ant.ground.kind != GroundKind::Free && pt[2].abs() <= tol)
+                || lay.pieces.iter().filter(|q| q.wire != wire).any(|q| [q.a, q.b].iter().any(|e| (0..3).all(|i| (e[i] - pt[i]).abs() <= tol)))
+        };
+        if let (Some(&f), Some(&l)) = (list.first(), list.last()) {
+            let (first, last) = (&lay.pieces[f], &lay.pieces[l]);
+            if joined(first.a) {
+                cands.push((first.a, first.tag, -1));
+            }
+            if joined(last.b) {
+                cands.push((last.b, last.tag, last.nseg as i64));
+            }
+        }
         for (j, &pi) in list.iter().enumerate() {
             let p = &lay.pieces[pi];
             // a piece's end inside the wire is a node of it too (the next piece starts there)
@@ -299,7 +315,12 @@ fn deck(ant: &Antenna, lay: &Layout, freq_mhz: f64, rps: &[String]) -> Result<St
     if let Some((_, rot)) = second.filter(|s| s.1 != 0.0) {
         d += &format!("GM 0 0 0 0 {} 0 0 0 0\n", num(-rot));
     }
-    d += if grounded { "GE 1\n" } else { "GE 0\n" };
+    // GE -1 when wires go into the soil, GE 1 for a structure above ground (touching it
+    // or not), as EZNEC writes them for NEC-4.2 and NEC-5.  EZNEC also gives those two a
+    // second field of -1, so the external program gets it as well.
+    let below = buried && lay.pieces.iter().any(|p| p.a[2] < -1e-6 || p.b[2] < -1e-6);
+    let ge = if below { -1 } else if grounded { 1 } else { 0 };
+    d += &if ant.engine == Engine::External { format!("GE {ge} -1\n") } else { format!("GE {ge}\n") };
     match ant.ground.kind {
         GroundKind::Free => {}
         GroundKind::Perfect => d += "GN 1\n",
@@ -962,6 +983,60 @@ mod tests {
         a.engine = Engine::Nec2;
         let lay = layout(&a, a.lambda());
         assert!(deck(&a, &lay, a.freq_mhz, &[]).unwrap_err().contains("under ground"));
+    }
+
+    /// GE as EZNEC writes it for NEC-4.2 and NEC-5: -1 with wires in the soil, 1 above
+    /// ground (touching it or not), 0 in free space, each with a second field of -1 for the
+    /// external program; the bundled NEC-2 and a saved .nec file get the flag alone.
+    #[test]
+    fn ge_flags_follow_eznec() {
+        let mut a = Antenna::example(3);
+        a.ground.kind = GroundKind::Real;
+        a.wires[0] = crate::model::Wire::new([0.0, 0.0, 0.0], [0.0, 0.0, 5.3], 0.005);
+        a.wires[0].seg = 22;
+        a.sources[0].pos = 0.3;
+        a.engine = Engine::External;
+        let ge = |a: &Antenna| {
+            let d = deck(a, &layout_as(a, a.lambda(), false), a.freq_mhz, &[]).unwrap();
+            d.lines().find(|l| l.starts_with("GE")).unwrap().to_string()
+        };
+        assert_eq!(ge(&a), "GE 1 -1", "standing on the ground");
+        assert!(crate::nec_file::write(&a).contains("\nGE 1\n"));
+        let mut b = a.clone();
+        b.wires.push(crate::model::Wire::new([0.0, 0.0, 0.0], [0.0, 0.0, -0.1], 0.005));
+        b.wires.push(crate::model::Wire::new([0.0, 0.0, -0.1], [5.0, 0.0, -0.1], 0.001));
+        assert_eq!(ge(&b), "GE -1 -1", "buried radial");
+        assert!(crate::nec_file::write(&b).contains("\nGE -1\n"));
+        let mut c = a.clone();
+        c.ground.kind = GroundKind::Free;
+        assert_eq!(ge(&c), "GE 0 -1");
+        a.engine = Engine::Nec2;
+        assert_eq!(ge(&a), "GE 1");
+    }
+
+    /// NEC-5: a feed at the base of a vertical joined at z = 0 to a stub and buried radials
+    /// sits on node 0 of the vertical (written -1), the junction, as EZNEC puts it; a feed
+    /// at the free top end can't go there and stays on the last interior node.
+    #[test]
+    fn nec5_feed_at_a_joined_end() {
+        let mut a = Antenna::example(3);
+        a.ground.kind = GroundKind::Real;
+        a.wires[0] = crate::model::Wire::new([0.0, 0.0, 0.0], [0.0, 0.0, 5.3], 0.005);
+        a.wires[0].seg = 44;
+        a.wires.push(crate::model::Wire::new([0.0, 0.0, 0.0], [0.0, 0.0, -0.1], 0.005));
+        a.wires[1].seg = 1;
+        a.wires.push(crate::model::Wire::new([0.0, 0.0, -0.1], [5.0, 0.0, -0.1], 0.001));
+        a.wires[2].seg = 20;
+        a.engine = Engine::External;
+        let l = layout_as(&a, a.lambda(), true);
+        assert_eq!(locate(&a, &l, 0, 0.0), Some((1, -1)));
+        assert!(deck(&a, &l, a.freq_mhz, &[]).unwrap().contains("EX 0 1 -1 0 "));
+        // the join 0.12 m up stays where it was
+        assert_eq!(locate(&a, &l, 0, 1.0 / 44.0), Some((1, 1)));
+        // the free top end: the node below it
+        assert_eq!(locate(&a, &l, 0, 1.0), Some((1, 43)));
+        // the stub's ends are both joined
+        assert_eq!(locate(&a, &l, 1, 0.9).map(|t| t.1), Some(1));
     }
 
     /// A single segment through the surface becomes two.
