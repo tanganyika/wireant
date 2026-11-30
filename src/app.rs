@@ -363,7 +363,7 @@ impl App {
         }
         match std::env::var("WIREANT_ENGINE").map(|v| v.to_ascii_lowercase()).as_deref() {
             Ok("nec") if crate::nec::available() => app.ant.engine = Engine::Nec2,
-            Ok("wiremom") => app.ant.engine = Engine::Wiremom,
+            Ok("galerkin" | "wiremom") => app.ant.engine = Engine::Galerkin,
             Ok("mininec") => app.ant.engine = Engine::Mininec,
             Ok("external") if crate::nec::engine_available(Engine::External) => app.ant.engine = Engine::External,
             _ => {}
@@ -475,11 +475,11 @@ impl App {
         let mut engine = self.ant.engine;
         if !a.lines.is_empty() && engine == Engine::Mininec {
             // MININEC can't model transmission lines
-            engine = Engine::Wiremom;
+            engine = Engine::Galerkin;
         }
         if !a.plates.is_empty() {
-            // only wiremom models plates
-            engine = Engine::Wiremom;
+            // only Galerkin models plates
+            engine = Engine::Galerkin;
         }
         self.ant = a;
         self.ant.engine = engine;
@@ -847,7 +847,7 @@ impl App {
                 if crate::nec::engine_available(Engine::External)
                     && ui
                         .add_enabled(!self.busy(), egui::Button::new("Engine comparison report (PDF)…"))
-                        .on_hover_text("This antenna calculated with wiremom and with your external NEC program, side by side: impedance, SWR, gain, F/B, patterns and a sweep")
+                        .on_hover_text("This antenna calculated with Galerkin and with your external NEC program, side by side: impedance, SWR, gain, F/B, patterns and a sweep")
                         .clicked()
                 {
                     ui.close();
@@ -965,14 +965,14 @@ impl App {
             ctx.request_repaint();
         });
         self.job = Some(Job::Compare(rx, Instant::now(), p));
-        self.status = "Calculating with wiremom and the external NEC program…".into();
+        self.status = "Calculating with Galerkin and the external NEC program…".into();
     }
 
     /// The comparison job's progress, in a window of its own while it runs.
     fn compare_progress(&self, ctx: &egui::Context) {
         if matches!(self.job, Some(Job::Compare(..))) {
             egui::Window::new("Engine comparison report").collapsible(false).resizable(false).show(ctx, |ui| {
-                ui.label("Calculating with wiremom, then with the external NEC program, each at the antenna's frequency and over a sweep.");
+                ui.label("Calculating with Galerkin, then with the external NEC program, each at the antenna's frequency and over a sweep.");
                 progress::show(ui, &self.prog);
             });
         }
@@ -1006,7 +1006,7 @@ impl App {
                 ui.label(format!("Version {}", env!("CARGO_PKG_VERSION")));
             });
             ui.add_space(6.0);
-            ui.label("Models wire antennas: impedance, SWR, gain, front-to-back, radiation patterns, frequency sweeps and an optimizer, with the wiremom, MININEC and NEC-2 engines.");
+            ui.label("Models wire antennas: impedance, SWR, gain, front-to-back, radiation patterns, frequency sweeps and an optimizer, with the Galerkin, MININEC and NEC-2 engines.");
             ui.add_space(6.0);
             ui.label("The latest version for Windows, macOS and Linux can be downloaded from:");
             ui.hyperlink_to(RELEASES_URL, RELEASES_URL);
@@ -1055,7 +1055,7 @@ impl App {
                 .on_hover_text("Each time an antenna file is opened, at start-up or with File → Open, go to the Calculate tab and calculate it");
             ui.horizontal(|ui| {
                 ui.label("Engine:");
-                let mut e = p.s.default_engine.unwrap_or(Engine::Wiremom);
+                let mut e = p.s.default_engine.unwrap_or(Engine::Galerkin);
                 engine_pick(ui, "pref_engine", &mut e);
                 p.s.default_engine = Some(e);
             });
@@ -1243,7 +1243,7 @@ impl App {
                             self.calc = None;
                             self.wire_edit = None;
                             let engine_note = if self.ant.engine == Engine::Mininec && !self.ant.lines.is_empty() {
-                                " MININEC can't calculate it: choose wiremom or NEC-2 under Calculate → Engine."
+                                " MININEC can't calculate it: choose Galerkin or NEC-2 under Calculate → Engine."
                             } else {
                                 " Press Calculate to check it."
                             };
@@ -1573,7 +1573,7 @@ impl App {
                     self.ant.lines.push(TLine::new(0, 0.5, b, 0.5));
                 }
             }, |ui| {
-                ui.label(RichText::new("feed lines, phasing lines and stubs — wiremom and NEC-2 engines").weak());
+                ui.label(RichText::new("feed lines, phasing lines and stubs — Galerkin and NEC-2 engines").weak());
                 if self.ant.lines.iter().any(|t| t.transformer.is_none()) {
                     let mut del = None;
                     egui::Grid::new("lines").striped(!phone).show(ui, |ui| {
@@ -1629,7 +1629,7 @@ impl App {
                     self.ant.plates.push(Plate::new([-l / 2.0, -l / 2.0, 0.0], [l, 0.0, 0.0], [0.0, l, 0.0]));
                 }
             }, |ui| {
-                ui.label(RichText::new("flat conducting plates (reflectors, ground screens); a wire ending on a plate connects to it — wiremom engine").weak());
+                ui.label(RichText::new("flat conducting plates (reflectors, ground screens); a wire ending on a plate connects to it — Galerkin engine").weak());
                 if !self.ant.plates.is_empty() {
                     let mut del = None;
                     egui::Grid::new("plates").striped(!phone).show(ui, |ui| {
@@ -1738,7 +1738,7 @@ impl App {
 
     /// Transformers (baluns and ununs): lines with a transformer in place of the line.
     fn transformers(&mut self, ui: &mut egui::Ui, nw: usize) {
-        ui.label(RichText::new("baluns and ununs: the feed goes into the primary, the antenna is on the secondary — wiremom and NEC-2 engines").weak());
+        ui.label(RichText::new("baluns and ununs: the feed goes into the primary, the antenna is on the secondary — Galerkin and NEC-2 engines").weak());
         if !self.ant.lines.iter().any(|t| t.transformer.is_some()) {
             return;
         }
@@ -2681,7 +2681,7 @@ fn status_line(r: &CalcResult) -> String {
 
 fn engine_pick(ui: &mut egui::Ui, id: &str, e: &mut Engine) {
     egui::ComboBox::from_id_salt(id).selected_text(e.label()).show_ui(ui, |ui| {
-        ui.selectable_value(e, Engine::Wiremom, Engine::Wiremom.label());
+        ui.selectable_value(e, Engine::Galerkin, Engine::Galerkin.label());
         ui.selectable_value(e, Engine::Mininec, Engine::Mininec.label());
         if crate::nec::available() {
             ui.selectable_value(e, Engine::Nec2, Engine::Nec2.label());
@@ -2695,7 +2695,7 @@ fn engine_pick(ui: &mut egui::Ui, id: &str, e: &mut Engine) {
         }
     })
     .response
-    .on_hover_text("wiremom (default): built-in MPIE solver (triangle currents, Galerkin) with Sommerfeld real ground, wires in the ground, transmission lines and plates; multi-threaded in-process.\nMININEC: the original's method, real ground only in the far field.\nNEC-2: public-domain NEC-2 (nec2c) with Sommerfeld-Norton real ground; each calculation runs as its own process, sweeps run many at once.\nExternal NEC: your own copy of NEC-4, NEC-5 or another NEC program (File → Preferences), given the deck EZNEC would write for it.");
+    .on_hover_text("Galerkin (default): built-in MPIE solver (triangle currents, Galerkin testing) with Sommerfeld real ground, wires in the ground, transmission lines and plates; multi-threaded in-process.\nMININEC: the original's method, real ground only in the far field.\nNEC-2: public-domain NEC-2 (nec2c) with Sommerfeld-Norton real ground; each calculation runs as its own process, sweeps run many at once.\nExternal NEC: your own copy of NEC-4, NEC-5 or another NEC program (File → Preferences), given the deck EZNEC would write for it.");
 }
 
 /// A length held in metres, edited in millimetres.
@@ -2833,7 +2833,7 @@ fn terrain_editor(ui: &mut egui::Ui, t: &mut TerrainSpec) -> Option<String> {
         RichText::new(
             "The ground's height along bearings from the origin, in metres, relative to the ground there; beyond the last point it \
              stays level. Heights are blended between bearings, and one profile applies all round. It shapes the patterns (reflections \
-             off each slope, ridges cutting low rays), not the impedance. wiremom engine only.",
+             off each slope, ridges cutting low rays), not the impedance. Galerkin engine only.",
         )
         .weak(),
     );
@@ -2955,7 +2955,7 @@ fn ground_controls(ui: &mut egui::Ui, ant: &mut Antenna) -> Option<String> {
                     "Wires lying on the ground (both ends at height 0), such as radials. In the soil: just under the \
                      surface, for wire that grass, roots or leaves have grown round, or that is pressed into the soil. \
                      On top of the soil: in the air, just touching it, for wire newly laid on the ground (a portable \
-                     set-up). A real ground system lies between the two, and the results show both. wiremom engine only.",
+                     set-up). A real ground system lies between the two, and the results show both. Galerkin engine only.",
                 );
             ui.end_row();
         }
@@ -2964,7 +2964,7 @@ fn ground_controls(ui: &mut egui::Ui, ant: &mut Antenna) -> Option<String> {
             ui.horizontal(|ui| {
                 ui.add(crate::num::Num::new(&mut ant.ground.slope_deg).speed(0.5).range(0.0..=45.0).suffix("°")).on_hover_text(
                     "Sloping ground: the surface is tilted this much from level, through the origin. Wires keep their \
-                     coordinates (masts stay vertical) and must stay above the sloping surface. wiremom engine only. \
+                     coordinates (masts stay vertical) and must stay above the sloping surface. Galerkin engine only. \
                      The slope runs on for ever, so low-angle gain toward the valley is optimistic.",
                 );
                 ui.label("falling toward");
@@ -2979,7 +2979,7 @@ fn ground_controls(ui: &mut egui::Ui, ant: &mut Antenna) -> Option<String> {
                     .checkbox(&mut t.enabled, "hills, ridges and valleys around")
                     .on_hover_text(
                         "The ground's height along bearings from the antenna (as HFTA): it shapes the patterns, especially at low \
-                         angles, but not the impedance. Edit it in the Terrain card on the Geometry tab. wiremom engine only.",
+                         angles, but not the impedance. Edit it in the Terrain card on the Geometry tab. Galerkin engine only.",
                     )
                     .changed()
                     && t.enabled
@@ -3051,7 +3051,7 @@ fn ground_controls(ui: &mut egui::Ui, ant: &mut Antenna) -> Option<String> {
                 ui.horizontal(|ui| {
                     ui.radio_value(&mut sm.fresnel, true, "Fresnel zone").on_hover_text(
                         "Each ray's reflection is shared between the grounds over its first Fresnel zone, so a shore close to \
-                         the antenna blends in smoothly (wiremom and MININEC engines).",
+                         the antenna blends in smoothly (Galerkin and MININEC engines).",
                     );
                     ui.radio_value(&mut sm.fresnel, false, "reflection point (NEC-2)")
                         .on_hover_text("Each ray uses the ground at its reflection point, as NEC-2 does: the pattern can jump where that point crosses the boundary.");
@@ -3080,9 +3080,9 @@ fn ground_controls(ui: &mut egui::Ui, ant: &mut Antenna) -> Option<String> {
         ui.label("Wire ends");
         ui.horizontal(|ui| {
             ui.radio_value(&mut ant.open_ends, false, "flat (solid rod)")
-                .on_hover_text("Each free wire end is a flat cap that carries charge, as on a solid rod: a thick element then acts a little longer (about a radius at each end). Set by a wire material; wiremom only.");
+                .on_hover_text("Each free wire end is a flat cap that carries charge, as on a solid rod: a thick element then acts a little longer (about a radius at each end). Set by a wire material; Galerkin only.");
             ui.radio_value(&mut ant.open_ends, true, "open (tube, as NEC)")
-                .on_hover_text("Free wire ends carry no charge, as on an open tube and as NEC and MININEC model every end. Set by a pipe material; choose it to compare with NEC results. wiremom only.");
+                .on_hover_text("Free wire ends carry no charge, as on an open tube and as NEC and MININEC model every end. Set by a pipe material; choose it to compare with NEC results. Galerkin only.");
         });
         ui.end_row();
         ui.label("Rear range for F/B");

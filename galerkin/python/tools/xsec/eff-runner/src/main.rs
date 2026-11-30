@@ -3,7 +3,7 @@
 //! 2-D cross-section.  Args: z_ref dp_re dp_im [len] [nrad].  Prints Z and efficiency.
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
-use wiremom::*;
+use galerkin::*;
 fn main() {
     let a: Vec<f64> = std::env::args().skip(1).map(|s| s.parse().unwrap()).collect();
     let (z, dp) = (a[0], C::new(a[1], a[2]));

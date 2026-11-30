@@ -1,7 +1,7 @@
 //! Second ground medium (sea beyond x = 30 m, with and without a 5 m drop) against
 //! nec2c's GD card.  Needs the nec2c pattern dumps; kept for reference.
 use num_complex::Complex64 as C;
-use wiremom::{Boundary, Ground, Model, RealGround, SecondGround, Wire};
+use galerkin::{Boundary, Ground, Model, RealGround, SecondGround, Wire};
 fn main() {
     let dir = std::env::var("CLIFF_DIR").unwrap_or_else(|_| "/tmp/claude-1000/-home-rbaker-GitHub-BambuStudio/042ee934-76dc-4a7a-b7e5-dc00fcb5b89f/scratchpad/cliff".into());
     for geo in ["h", "v"] {
@@ -24,7 +24,7 @@ fn main() {
                 let gw = s.gain_dbi(th, ph);
                 let gf = fz.gain_dbi(th, ph);
                 if (gw - g).abs() > 0.3 || (v[0] as i32) % 10 == 0 {
-                    println!("{geo} drop {drop}: theta {:.0} phi {:.0}: nec2c {g:.2} wiremom {gw:.2} fresnel {gf:.2}", v[0], v[1]);
+                    println!("{geo} drop {drop}: theta {:.0} phi {:.0}: nec2c {g:.2} galerkin {gw:.2} fresnel {gf:.2}", v[0], v[1]);
                 }
                 if g > -20.0 { worst = worst.max((gw - g).abs()); }
             }

@@ -41,7 +41,7 @@ degrees through the origin, falling toward the bearing in **falling toward** (an
 - The slope runs on for ever. That is exact for the impedance and for rays that reflect near the
   antenna, but optimistic for low rays toward the valley, which in reality reflect from ground
   far away.
-- Sloping ground needs the **wiremom** engine, and can't yet be combined with a second ground.
+- Sloping ground needs the **Galerkin** engine, and can't yet be combined with a second ground.
 
 ## Terrain
 
@@ -108,7 +108,7 @@ How it works:
 - At the lowest angles, a few degrees from grazing, the results are approximate. A ridge can even
   raise the gain there a little, by breaking up the ground reflection's cancellation (as it does
   in reality).
-- Terrain needs the **wiremom** engine and can't be combined with a second ground.
+- Terrain needs the **Galerkin** engine and can't be combined with a second ground.
 
 The View tab draws the profiles as brown lines from the origin.
 
@@ -117,7 +117,7 @@ The View tab draws the profiles as brown lines from the origin.
 - A wire end at Z = 0 connects to the ground. Over perfect ground this is exact.
 - Over real ground, a wire that just stops at the surface is a poor model: a single point contact
   into soil can't be calculated well. The program warns about it. Add a ground rod or radials.
-- With the **wiremom** engine, wires can run below Z = 0 over real ground. Ground rods, buried
+- With the **Galerkin** engine, wires can run below Z = 0 over real ground. Ground rods, buried
   radials and counterpoises are modelled in full, including the loss in the soil.
 - Wires lying on the ground at Z = 0 (radials laid on the soil) are modelled as **Wires at
   height 0** says:
@@ -140,7 +140,7 @@ The View tab draws the profiles as brown lines from the origin.
   the surface at Z = 0 can't go to NEC: put them a little into the soil and join them with a short
   wire.
 - NEC-2 and MININEC can't model wires in the ground. MININEC also refuses a wire lying at Z = 0
-  over ground (a vertical standing on it is fine); use wiremom for those.
+  over ground (a vertical standing on it is fine); use galerkin for those.
 
 ## Why a wire lying on the ground is hard to model
 
@@ -162,13 +162,13 @@ Within each case the exact height hardly matters: from 5 cm up down to touching 
 much the same, and so does anything from just under the surface to 5 cm down. The big change is
 in crossing the surface.
 
-**Thin-wire engines assume the wire is surrounded by one material.** NEC, MININEC and wiremom
+**Thin-wire engines assume the wire is surrounded by one material.** NEC, MININEC and Galerkin
 all treat the current as spread evenly round the wire, and work out its field as if the wire were
 wholly in air or wholly in soil. A wire lying across the surface breaks that: its charge crowds
 onto the soil side, and most of its field squeezes into the thin wedge of gap where the wire
 meets the soil. The ground calculation also breaks down: its integrals converge only because the
 wire is some distance from the surface, and at zero distance they don't. That is why a wire at
-exactly Z = 0 can't be calculated as it is, by wiremom or by NEC.
+exactly Z = 0 can't be calculated as it is, by Galerkin or by NEC.
 
 **Even an exact calculation would depend on details nobody measures.** How far the wire has sunk
 in, whether there is an air gap under the insulation, what the grass, roots and leaf litter round
@@ -199,7 +199,7 @@ portable station, a salt marsh, or a cliff edge.
 - **εr** and **σ**: the second ground's own values, with presets.
 - **Drop (m)**: how far its surface lies below the main ground, for a cliff or bank.
 - **Transition**:
-  - **Fresnel zone** (wiremom and MININEC): each ray's reflection is shared between the two
+  - **Fresnel zone** (Galerkin and MININEC): each ray's reflection is shared between the two
     grounds, so a nearby shore blends in smoothly.
   - **reflection point (NEC-2)**: each ray uses the ground where it reflects.
 

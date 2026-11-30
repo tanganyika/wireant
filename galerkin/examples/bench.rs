@@ -6,7 +6,7 @@
 
 use num_complex::Complex64 as C;
 use std::time::Instant;
-use wiremom::{C0, Ground, Model, RealGround, Wire};
+use galerkin::{C0, Ground, Model, RealGround, Wire};
 
 fn yagi(ground: Ground, h: f64) -> Model {
     let f = 14.15e6;

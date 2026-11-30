@@ -14,7 +14,7 @@ mod exposure;
 mod exposure3d;
 mod stack;
 mod greatcircle;
-mod wm;
+mod gk;
 mod ez;
 mod file_name;
 mod help;

@@ -3,8 +3,8 @@
 
 use num_complex::Complex64 as C;
 use serde_json::Value;
-use wiremom::sommerfeld::{Coeffs, reflected_dyadic};
-use wiremom::{Conductor, Ground, Kernel, LoadKind, Model, RealGround, Wire};
+use galerkin::sommerfeld::{Coeffs, reflected_dyadic};
+use galerkin::{Conductor, Ground, Kernel, LoadKind, Model, RealGround, Wire};
 
 fn data() -> Value {
     let s = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/reference.json")).unwrap();

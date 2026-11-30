@@ -4,7 +4,7 @@
 //! cargo run --release --example stepped_dipole
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
-use wiremom::*;
+use galerkin::*;
 
 pub fn stepped(kh: f64, ka1: f64, ka2: f64, da: f64, kernel: Kernel) -> C {
     let (h, a1, a2) = (kh / (2.0 * PI), ka1 / (2.0 * PI), ka2 / (2.0 * PI));

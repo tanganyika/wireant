@@ -16,7 +16,7 @@
 #[path = "../../src/exposure3d.rs"] mod exposure3d;
 #[path = "../../src/stack.rs"] mod stack;
 #[path = "../../src/greatcircle.rs"] mod greatcircle;
-#[path = "../../src/wm.rs"] mod wm;
+#[path = "../../src/gk.rs"] mod gk;
 #[path = "../../src/ez.rs"] mod ez;
 #[path = "../../src/file_name.rs"] mod file_name;
 #[path = "../../src/help.rs"] mod help;

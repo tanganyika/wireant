@@ -5,7 +5,7 @@
 use complex_bessel::{Scaling, hankel2_seq};
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
-use wiremom::{C0, EPS0, Ground, Insulation, MU0, Model, RealGround, Wire};
+use galerkin::{C0, EPS0, Ground, Insulation, MU0, Model, RealGround, Wire};
 
 const ONE: C = C::new(1.0, 0.0);
 
@@ -16,7 +16,7 @@ fn dipole(half: f64, z: f64, a: f64, n: usize, ins: Option<Insulation>) -> Wire 
 
 fn z_in(w: Wire, ground: Ground, f: f64) -> C {
     let n = match w.segments {
-        wiremom::Segments::Uniform(n) => n,
+        galerkin::Segments::Uniform(n) => n,
         _ => unreachable!(),
     };
     let mut m = Model::new(vec![w], ground);
@@ -87,7 +87,7 @@ fn in_wet_ground_it_follows_king() {
     // King's closed form holds when the medium is far denser than the sleeve
     // (|ε̃ₘ| >> εᵢ): wet salty ground, 0.5 S/m, |ε̃ₘ| ≈ 4900 at 1.83 MHz
     let (half, half_king, gamma) = buried_resonance(RealGround { eps_r: 30.0, sigma: 0.5 }, 1.83e6);
-    println!("wet ground: King β {:.4} rad/m α {:.4} Np/m → half-length {half_king:.3} m; wiremom {half:.3} m", gamma.im, gamma.re);
+    println!("wet ground: King β {:.4} rad/m α {:.4} Np/m → half-length {half_king:.3} m; galerkin {half:.3} m", gamma.im, gamma.re);
     // within 0.5 %: the open ends add next to nothing in so dense a medium, and the
     // soil's small remaining share lengthens it slightly
     assert!((half - half_king).abs() < 0.02 * half_king, "{half} vs {half_king}");
@@ -99,6 +99,6 @@ fn in_average_ground_the_soil_adds_its_own_share() {
     // share of the potential, which King's closed form leaves out, is comparable with
     // the sleeve's, so the wave is faster and the resonance longer than King's
     let (half, half_king, _) = buried_resonance(RealGround { eps_r: 13.0, sigma: 0.005 }, 1.83e6);
-    println!("average ground: King half-length {half_king:.3} m; wiremom {half:.3} m");
+    println!("average ground: King half-length {half_king:.3} m; galerkin {half:.3} m");
     assert!(half > half_king && half < 1.3 * half_king, "{half} vs {half_king}");
 }

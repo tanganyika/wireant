@@ -218,7 +218,7 @@ impl Server {
                     "profiles": horizons,
                     "tiles": f.tiles,
                     "downloaded": f.downloaded,
-                    "note": "Heights are relative to the ground at the site and include the earth's curvature (4/3 radius). The terrain shapes the patterns only, with the wiremom engine; the ground under the antenna must be perfect or real.",
+                    "note": "Heights are relative to the ground at the site and include the earth's curvature (4/3 radius). The terrain shapes the patterns only, with the Galerkin engine; the ground under the antenna must be perfect or real.",
                     "attribution": crate::dem::ATTRIBUTION,
                 });
                 v
@@ -582,7 +582,7 @@ fn db3(x: f64) -> f64 {
 
 fn engines() -> Value {
     let e = |x: Engine| json!({ "name": engine_name(x), "label": x.label(), "available": crate::nec::engine_available(x) });
-    json!([e(Engine::Wiremom), e(Engine::Mininec), e(Engine::Nec2), e(Engine::External)])
+    json!([e(Engine::Galerkin), e(Engine::Mininec), e(Engine::Nec2), e(Engine::External)])
 }
 
 fn engine_name(e: Engine) -> &'static str {
@@ -591,7 +591,7 @@ fn engine_name(e: Engine) -> &'static str {
 
 fn parse_engine(s: &str) -> Result<Engine, CallError> {
     let Some(e) = crate::settings::engine_from_key(s) else {
-        return fail(format!("Unknown engine '{s}'; use wiremom, mininec, nec2 or external."));
+        return fail(format!("Unknown engine '{s}'; use galerkin, mininec, nec2 or external."));
     };
     if !crate::nec::engine_available(e) {
         return fail(unavailable(e).into());
@@ -777,7 +777,7 @@ numbered from 0 in JSON (the program's own labels such as w1c number from 1). A 
 before editing it with update_antenna or set_wire.";
 
 fn engine_prop() -> Value {
-    json!({ "type": "string", "enum": ["wiremom", "mininec", "nec2", "external"], "description": "Engine for this call only (default: the antenna's engine). external = the user's own NEC-4/NEC-5 program, if set up in the program's Preferences." })
+    json!({ "type": "string", "enum": ["galerkin", "mininec", "nec2", "external"], "description": "Engine for this call only (default: the antenna's engine). external = the user's own NEC-4/NEC-5 program, if set up in the program's Preferences." })
 }
 
 fn freq_prop() -> Value {
@@ -817,7 +817,7 @@ fn tools() -> Value {
         },
         {
             "name": "get_antenna",
-            "description": "Returns the current antenna as JSON: wires (p1, p2 in m, radius r in m, seg <= 0 = automatic, insulation ins_t/ins_eps), sources (current: true = a current source, volts then in amps), loads (type rx / lc / rlc / choke: an air-wound coax choke {turns, form_d, coax_d, length (0 = close-wound), q} in m, placed on the wire standing for the coax shield's outside), transmission lines (a line with 'transformer': {ratio N of N:1, l_uh primary inductance (0 = ideal), k coupling, q core loss} is a balun/unun with its primary at end a; feed it from a small isolated feed wire carrying the source), plates, ground (kind free/perfect/real, eps_r, sigma_ms, add_height, slope_deg and downhill_deg for sloping ground through the origin: wiremom only, wires stay in world coordinates; terrain {enabled, profiles: [{bearing_deg, points: [[distance m, height m], ...]}]} for the patterns only, heights relative to the ground at the origin, blended between bearings, wiremom only; surface_wires in_soil (default) / on_top: whether wires lying at height 0 on real ground are modelled just in the soil or on top of it in the air, wiremom only, and calculate reports both), material, z0 for SWR, segmentation, engine and open_ends (wiremom: free wire ends open like a tube, as NEC models them, instead of flat rod-end caps; patching material sets it, true for pipe materials, unless the patch sets it too).",
+            "description": "Returns the current antenna as JSON: wires (p1, p2 in m, radius r in m, seg <= 0 = automatic, insulation ins_t/ins_eps), sources (current: true = a current source, volts then in amps), loads (type rx / lc / rlc / choke: an air-wound coax choke {turns, form_d, coax_d, length (0 = close-wound), q} in m, placed on the wire standing for the coax shield's outside), transmission lines (a line with 'transformer': {ratio N of N:1, l_uh primary inductance (0 = ideal), k coupling, q core loss} is a balun/unun with its primary at end a; feed it from a small isolated feed wire carrying the source), plates, ground (kind free/perfect/real, eps_r, sigma_ms, add_height, slope_deg and downhill_deg for sloping ground through the origin: Galerkin engine only, wires stay in world coordinates; terrain {enabled, profiles: [{bearing_deg, points: [[distance m, height m], ...]}]} for the patterns only, heights relative to the ground at the origin, blended between bearings, Galerkin engine only; surface_wires in_soil (default) / on_top: whether wires lying at height 0 on real ground are modelled just in the soil or on top of it in the air, Galerkin engine only, and calculate reports both), material, z0 for SWR, segmentation, engine and open_ends (Galerkin: free wire ends open like a tube, as NEC models them, instead of flat rod-end caps; patching material sets it, true for pipe materials, unless the patch sets it too).",
             "inputSchema": { "type": "object", "properties": {} },
             "annotations": ro,
         },

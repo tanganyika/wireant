@@ -2,7 +2,7 @@
 name = "wireant"
 version = "0.12.3"
 edition = "2024"
-description = "Program for modelling antennas (MININEC, wiremom and NEC-2 engines)"
+description = "Program for modelling antennas (Galerkin, MININEC and NEC-2 engines)"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/tanganyika/wireant"
 
@@ -20,7 +20,15 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 # downloads elevation tiles for the terrain (HTTPS, rustls)
 ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
-wiremom = { git = "https://github.com/tanganyika/wiremom", branch = "master" }
+# the Galerkin engine (MPIE, Sommerfeld ground), MIT OR Apache-2.0, in galerkin/
+galerkin = { path = "galerkin" }
+
+[workspace]
+members = ["galerkin"]
+# plain `cargo test` (and CI) also runs the Galerkin engine's own tests
+default-members = [".", "galerkin"]
+# a stand-alone experiment (see its README), built on its own
+exclude = ["galerkin/python/tools/xsec/eff-runner", "android"]
 
 [profile.dev]
 opt-level = 2

@@ -12,7 +12,7 @@ cask "wireant" do
 
   url "https://github.com/tanganyika/wireant/releases/download/v#{version}/wireant-#{version}-macos-universal.dmg"
   name "wireant"
-  desc "Wire antenna modelling with MININEC, wiremom and NEC-2 engines"
+  desc "Wire antenna modelling with MININEC, Galerkin and NEC-2 engines"
   homepage "https://github.com/tanganyika/wireant"
 
   livecheck do

@@ -2,7 +2,7 @@
 //! exposure checks.
 //!
 //! Every engine's currents are turned into short straight filaments whose current
-//! varies linearly from one end to the other (wiremom's own shape; MININEC's halves
+//! varies linearly from one end to the other (Galerkin's own shape; MININEC's halves
 //! are constant; NEC-2's segment-centre currents are joined up linearly). A filament
 //! carries the line charge that its change of current implies and point charges at its
 //! ends, which cancel along a wire and leave the right charge at junctions and ends,
@@ -348,7 +348,7 @@ mod tests {
     /// engine reports: S = G·P/(4πr²), with E as an RMS value.
     #[test]
     fn far_out_matches_the_gain() {
-        for e in [Engine::Wiremom, Engine::Mininec] {
+        for e in [Engine::Galerkin, Engine::Mininec] {
             let mut a = Antenna::example(0);
             a.engine = e;
             let c = crate::mom::calculate(&a).unwrap();

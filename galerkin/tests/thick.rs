@@ -14,7 +14,7 @@
 use num_complex::Complex64 as C;
 use serde_json::Value;
 use std::f64::consts::PI;
-use wiremom::{C0, Ground, Kernel, Model, Wire};
+use galerkin::{C0, Ground, Kernel, Model, Wire};
 
 fn data() -> Value {
     let s = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/thick_dipole.json")).unwrap();

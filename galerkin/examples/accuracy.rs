@@ -1,6 +1,6 @@
 //! How much the speed settings change results: adaptive vs full quadrature.
 use num_complex::Complex64 as C;
-use wiremom::*;
+use galerkin::*;
 fn main() {
     let f = 14.15e6;
     let lam = C0 / f;

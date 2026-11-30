@@ -2,8 +2,8 @@
 
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
-use wiremom::sommerfeld::{Table, table_range};
-use wiremom::{C0, Conductor, Ground, LoadKind, Model, RealGround, Segments, Wire};
+use galerkin::sommerfeld::{Table, table_range};
+use galerkin::{C0, Conductor, Ground, LoadKind, Model, RealGround, Segments, Wire};
 
 const F: f64 = 299.792458e6; // wavelength 1 m
 const ONE: C = C::new(1.0, 0.0);
@@ -96,7 +96,7 @@ fn skin_effect_loss() {
     let mut m = dipole(0.5, a, 40, Ground::Free);
     m.wires[0].conductor = Conductor::Lossy { sigma: 5.8e7, mu_r: 1.0 };
     let cu = m.solve(F).unwrap();
-    let rprime = (2.0 * PI * F * wiremom::MU0 / (2.0 * 5.8e7)).sqrt() / (2.0 * PI * a);
+    let rprime = (2.0 * PI * F * galerkin::MU0 / (2.0 * 5.8e7)).sqrt() / (2.0 * PI * a);
     let added = cu.input_impedance().re - lossless.input_impedance().re;
     // sinusoidal current on a half-wave dipole: R_loss ~ R' L / 2
     assert!((added / (rprime * 0.25) - 1.0).abs() < 0.1, "{added}");
@@ -216,7 +216,7 @@ fn tabulated_pec_image_matches_closed_form() {
         let mut v = vec![C::new(0.0, 0.0); nb];
         let (b, _) = mesh.gap(0, 15).unwrap()[0];
         v[b] = ONE;
-        wiremom::lu::solve(&mut z, &mut v, nb).unwrap();
+        galerkin::lu::solve(&mut z, &mut v, nb).unwrap();
         let zt = 1.0 / v[b];
         assert!((zt - zp).norm() / zp.norm() < 1e-4, "{zt} {zp}");
     }
@@ -284,7 +284,7 @@ fn current_elements_reproduce_the_far_field() {
         n[2] += c[2] * (d + i);
     }
     let phat = [-ph.sin(), ph.cos(), 0.0];
-    let e_ph = C::new(0.0, -2.0 * PI * f * wiremom::MU0 / (4.0 * PI)) * (n[0] * phat[0] + n[1] * phat[1]);
+    let e_ph = C::new(0.0, -2.0 * PI * f * galerkin::MU0 / (4.0 * PI)) * (n[0] * phat[0] + n[1] * phat[1]);
     let (_, ep) = s.far_field(th, ph);
     assert!((e_ph - ep).norm() < 1e-9 * ep.norm());
 }

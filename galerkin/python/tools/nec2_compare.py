@@ -1,11 +1,11 @@
-"""Cross-check wiremom against nec2c on a set of reference antennas.
+"""Cross-check galerkin against nec2c on a set of reference antennas.
 
 Usage:  python3 tools/nec2_compare.py          (needs `nec2c` on PATH)
 
-Each case is described once and turned into both a wiremom Model and a NEC-2
+Each case is described once and turned into both a galerkin Model and a NEC-2
 deck.  Sources and loads in these cases sit at the centre of a wire (or at a
-wire's ground end), where wiremom's node and NEC-2's segment centre coincide:
-wiremom uses an even segment count with the node in the middle, NEC-2 the
+wire's ground end), where galerkin's node and NEC-2's segment centre coincide:
+galerkin uses an even segment count with the node in the middle, NEC-2 the
 next odd count with the middle segment.
 """
 
@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from wiremom import C0, Model, Structure  # noqa: E402
+from galerkin import C0, Model, Structure  # noqa: E402
 
 
 @dataclass
@@ -30,7 +30,7 @@ class W:
     start: tuple
     end: tuple
     radius: float
-    nseg: int  # wiremom segments (even when the wire carries a centre feed/load)
+    nseg: int  # galerkin segments (even when the wire carries a centre feed/load)
     centred: bool = False  # NEC-2 gets nseg+1 so it has a centre segment
     sigma: float | None = None
 
@@ -46,7 +46,7 @@ class Case:
     directions: list[tuple[float, float]] = field(default_factory=lambda: [(90.0, 0.0)])
 
 
-def wiremom_solve(case: Case):
+def galerkin_solve(case: Case):
     st = Structure()
     for w in case.wires:
         st.add_wire(w.start, w.end, w.radius, w.nseg, conductivity=w.sigma)
@@ -62,7 +62,7 @@ def wiremom_solve(case: Case):
 
 
 def nec_deck(case: Case) -> str:
-    lines = ["CM wiremom comparison: " + case.name, "CE"]
+    lines = ["CM galerkin comparison: " + case.name, "CE"]
     for i, w in enumerate(case.wires, 1):
         n = w.nseg + 1 if w.centred else w.nseg
         lines.append("GW %d %d %.9g %.9g %.9g %.9g %.9g %.9g %.9g" % (i, n, *w.start, *w.end, w.radius))
@@ -176,11 +176,11 @@ def cases() -> list[Case]:
 def main() -> int:
     worst = 0.0
     for case in cases():
-        zw, gw = wiremom_solve(case)
+        zw, gw = galerkin_solve(case)
         zn, gn = nec2c_solve(case)
         dz = abs(zw - zn) / abs(zn)
         worst = max(worst, dz)
-        print(f"{case.name}\n  wiremom  Z = {zw.real:9.2f} {zw.imag:+9.2f}j   gain dBi = {np.round(gw, 2)}"
+        print(f"{case.name}\n  galerkin  Z = {zw.real:9.2f} {zw.imag:+9.2f}j   gain dBi = {np.round(gw, 2)}"
               f"\n  nec2c    Z = {zn.real:9.2f} {zn.imag:+9.2f}j   gain dBi = {np.round(gn, 2)}"
               f"\n  |dZ|/|Z| = {100 * dz:.1f}%   max dGain = {np.max(np.abs(gw - gn)):.2f} dB")
     print(f"\nworst impedance difference: {100 * worst:.1f}%")

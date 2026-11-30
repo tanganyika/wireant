@@ -17,7 +17,7 @@ Each row is one straight wire:
 - **Length (m)**: worked out from the ends.
 - **Insulation (mm)**, **εr**: the thickness of the insulation and its relative permittivity. Insulation
   slows the wave on the wire, so an insulated wire resonates lower than a bare one. **VF** shows the
-  velocity factor this gives in air. With the wiremom engine, insulation on wires in the ground or
+  velocity factor this gives in air. With the Galerkin engine, insulation on wires in the ground or
   lying on it (buried or surface radials) is modelled for the soil around it. There the sleeve
   keeps the wire out of contact with the soil and slows the wave much more, so an insulated buried
   wire resonates far shorter than in air. The other engines treat insulation as it acts in air.
@@ -63,7 +63,7 @@ Loads are components placed on a wire:
 ## Transmission lines
 
 These are feed lines, phasing lines and stubs between two places on wires. They work with the
-wiremom and NEC-2 engines only. For each line you set:
+Galerkin and NEC-2 engines only. For each line you set:
 
 - **Z0**: the characteristic impedance.
 - **Length**: 0 means the straight distance between the two ends.
@@ -78,7 +78,7 @@ wiremom and NEC-2 engines only. For each line you set:
 
 A transformer, a balun or unun such as the 49:1 of an end-fed half wave or the 9:1 or 4:1 of a
 random wire, joins two places on wires like a transmission line: the **primary** is where the
-feed comes in, the **secondary** is the antenna side. It works with the wiremom and NEC-2
+feed comes in, the **secondary** is the antenna side. It works with the Galerkin and NEC-2
 engines only.
 
 **➕ Feed through…** puts one in at the source: the source moves onto a small feed wire beside the
@@ -107,7 +107,7 @@ keeps its values.
 ## Plates
 
 Plates are flat conducting sheets, such as a reflector, a ground screen or a car-body panel. They
-work with the wiremom engine only. Each is a parallelogram, given by one corner and the two edges
+work with the Galerkin engine only. Each is a parallelogram, given by one corner and the two edges
 that meet there. **Divisions** sets how finely it is meshed; 0 means automatic, about λ/10. A wire
 that ends on a plate connects to it, so a monopole can be fed against a plate.
 
@@ -116,7 +116,7 @@ that ends on a plate connects to it, so a monopole can be fed against a plate.
 - **Ground**: **Free space**, **Perfect ground** or **Real ground**. See [Ground](ground.md).
 - **Wire material**: copper, aluminium or iron, as wire or pipe, or **No loss**. **User wire** and
   **User pipe** take your own resistivity and permeability.
-- **Wire ends** (wiremom only): **flat (solid rod)** gives each free wire end a flat cap that
+- **Wire ends** (Galerkin only): **flat (solid rod)** gives each free wire end a flat cap that
   carries charge, as the end of a solid rod does, so a thick element acts about a radius longer at
   each end. **open (tube, as NEC)** leaves the ends open, as on a hollow tube and as NEC and MININEC
   model every end. On thick elements at VHF and UHF the choice can move a Yagi's band edge by about
@@ -142,7 +142,7 @@ The NEC-2 engine always uses evenly spaced segments, because NEC-2 is inaccurate
 short segments.
 
 MININEC and NEC-2 never get segments shorter than the wire's diameter: a wire whose own count
-would need shorter ones gets fewer. wiremom models the wire as a tube, which stays accurate down to
+would need shorter ones gets fewer. Galerkin models the wire as a tube, which stays accurate down to
 segments of half a radius, so it keeps a file's own counts (EZNEC's 100 per element, say) on thick
 elements.
 

@@ -1,7 +1,7 @@
 # wireant for Android (proof of concept)
 
 Compiles the desktop sources in `../src` unchanged into an Android app (`src/lib.rs` is the
-only Android-specific code). Built-in engines only (wiremom, MININEC): Android won't run the
+only Android-specific code). Built-in engines only (Galerkin, MININEC): Android won't run the
 bundled nec2c executable, and there are no external NEC programs.
 
 Stand-ins and shortcuts:

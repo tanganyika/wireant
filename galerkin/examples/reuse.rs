@@ -1,5 +1,5 @@
 use num_complex::Complex64 as C;
-use wiremom::*;
+use galerkin::*;
 fn main() {
     let f0 = 14.15e6;
     let lam = C0 / f0;

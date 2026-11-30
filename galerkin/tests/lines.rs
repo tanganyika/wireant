@@ -2,7 +2,7 @@
 
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
-use wiremom::{C0, Ground, Model, Port, TwoPortKind, Wire};
+use galerkin::{C0, Ground, Model, Port, TwoPortKind, Wire};
 
 const F: f64 = 14.2e6;
 const ONE: C = C::new(1.0, 0.0);
@@ -133,7 +133,7 @@ fn agrees_with_nec2c_tl_card() {
     let Ok(out) = std::process::Command::new("nec2c").arg("-h").output() else { return };
     let _ = out;
     let l = lam();
-    let dir = std::env::temp_dir().join(format!("wiremom-tl-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("galerkin-tl-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for (z0, len) in [(50.0, 0.3 * l), (75.0, 0.62 * l), (450.0, 0.17 * l)] {
         // NEC: dipole 21 segments (feed = centre segment), 1-segment feed wire
@@ -151,7 +151,7 @@ fn agrees_with_nec2c_tl_card() {
         let v: Vec<f64> = line.split_whitespace().filter_map(|x| x.parse().ok()).collect();
         let zn = C::new(v[6], v[7]);
         let z = fed_through(TwoPortKind::line(z0, Some(len)));
-        println!("Z0 {z0} length {:.2} lambda: wiremom {z:.2} nec2c {zn:.2}", len / l);
+        println!("Z0 {z0} length {:.2} lambda: galerkin {z:.2} nec2c {zn:.2}", len / l);
         assert!((z - zn).norm() < 0.04 * zn.norm(), "{z} vs {zn}");
     }
     let _ = std::fs::remove_dir_all(&dir);

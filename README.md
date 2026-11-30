@@ -26,8 +26,8 @@ their code or files. MMANA-GAL basic is freeware for private use from <http://ww
 ## Features
 
 - **Three engines, plus your own NEC** (choose under Calculate → Engine; see [Engines compared](#engines-compared))
-  - **wiremom** (default): built-in, multi-threaded, in-process
-    ([wiremom](https://github.com/tanganyika/wiremom)). It uses MPIE with
+  - **Galerkin** (default): built-in, multi-threaded, in-process
+    ([galerkin/](galerkin/README.md); called wiremom up to 0.12.3). It uses MPIE with
     triangle currents and Galerkin testing, perfect or Sommerfeld real ground,
     wires in the ground, transmission lines and plates. Sweeps share Sommerfeld
     tables.
@@ -74,35 +74,35 @@ their code or files. MMANA-GAL basic is freeware for private use from <http://ww
 - **Modelling:** wire materials, voltage and current sources, lumped loads (R+jX, L/C/Q traps, series/parallel
   RLC), wire insulation (velocity factor), free / perfect / real ground, F/B rear
   range.
-- **Transmission lines (wiremom and NEC-2 engines):** feed lines, phasing lines and
+- **Transmission lines (Galerkin and NEC-2 engines):** feed lines, phasing lines and
   stubs between any two places on wires. Each has an impedance, length, velocity
   factor, loss and reversal.
 - **Transformers and chokes:** baluns and ununs (49:1, 9:1, 4:1…) as coupled
   windings with primary inductance, leakage, core loss and a compensating
-  capacitor, fed in at the source with one click (wiremom and NEC-2 engines);
+  capacitor, fed in at the source with one click (Galerkin and NEC-2 engines);
   air-wound coax chokes as a load on the coax shield, from turns and diameters.
-- **Plates (wiremom engine):** flat conducting plates (reflectors, ground screens,
+- **Plates (Galerkin engine):** flat conducting plates (reflectors, ground screens,
   car-body panels) meshed into triangles. A wire ending on a plate connects to it,
   so a monopole can be fed against a plate.
-- **Ground systems (wiremom engine):** wires may run below z = 0 over real ground.
+- **Ground systems (Galerkin engine):** wires may run below z = 0 over real ground.
   Ground rods, buried radials and counterpoises are modelled in full, including
   the ground loss.
 - **Second ground (all engines):** a different ground beyond a straight
   boundary at any bearing, or outside a circle, optionally lower (a cliff or
   bank), such as the sea next to a portable station or a salt marsh. As NEC-2's
   GD card, it changes the ground reflection in the patterns; the currents and
-  impedance see the ground under the antenna. wiremom and MININEC can share each
+  impedance see the ground under the antenna. Galerkin and MININEC can share each
   ray's reflection between the grounds over its first Fresnel zone, which matters
   when the shore is close. NEC-2 (and the "reflection point" option) uses the
   ground where each ray reflects. The View tab draws the boundary in blue. Ground
   presets fill in typical εr and σ.
-- **Sloping ground (wiremom engine):** a hillside: the perfect or real ground
+- **Sloping ground (Galerkin engine):** a hillside: the perfect or real ground
   tilted by a slope through the origin, falling toward any bearing. Wires keep
   their coordinates (masts stay vertical); radials lying on the slope and buried
   wires are measured against it. The patterns reach below the horizon downhill,
   where the takeoff angle drops by about the slope. The slope runs on for ever,
   so low-angle gain toward the valley is optimistic.
-- **Terrain (wiremom engine):** the ground's height along one or more bearings
+- **Terrain (Galerkin engine):** the ground's height along one or more bearings
   around the site, as HFTA: each slope reflects on its own, ridges cut low rays
   as knife edges, and the patterns show a hilltop's lower takeoff angle or a
   valley's lost low angles. Profiles are typed in, imported from text files
@@ -161,7 +161,7 @@ their code or files. MMANA-GAL basic is freeware for private use from <http://ww
     (with 30 % and 10 % surfaces) or as a coloured slice through a plane, with how
     far the limit reaches. The antenna report includes exposure maps too.
   - **Engine comparison report (PDF):** with an external NEC program set,
-    calculates the antenna with wiremom and with that program and puts the two
+    calculates the antenna with Galerkin and with that program and puts the two
     side by side: impedance, SWR, gain, F/B, efficiency, overlaid patterns and a
     21-point sweep.
 - **Help** (Help menu, or F1 for the tab you are on): help pages built into the program.
@@ -207,26 +207,26 @@ Other clients take the same command in their configuration, e.g. Claude Desktop'
 | `fetch_terrain` | fill the terrain with profiles all round from map elevation data, for a latitude and longitude (downloads, needs the network) |
 | `report` | the PDF antenna report, as Tools → Antenna report: calculates, finds resonances and suggests matches itself; saved next to the antenna's file unless given a `path` |
 
-`calculate`, `sweep`, `optimize` and `report` take an optional `engine` (`wiremom`, `mininec`, `nec2`,
+`calculate`, `sweep`, `optimize` and `report` take an optional `engine` (`galerkin`, `mininec`, `nec2`,
 or `external` once it is set up under Preferences),
 and `calculate` and `report` an optional `freq_mhz`, for that call only. The server starts with the
 Preferences start-up engine; `WIREANT_ENGINE` overrides it, as for the program. In the JSON, wires are numbered from 0; units are metres, MHz and ohms.
 
 ## Engines compared
 
-| | **wiremom** (default) | **NEC-2** (nec2c) | **MININEC** |
+| | **Galerkin** (default) | **NEC-2** (nec2c) | **MININEC** |
 |---|---|---|---|
 | **How it calculates** | Mixed-potential method: current shapes overlap between neighbouring segments and are tested the same way | Classic NEC-2 method: point-tested, with a three-term current shape on each segment | Pulse currents, the original MININEC approach used in MMANA |
 | **Real ground in impedance and currents** | Yes (Sommerfeld) | Yes (Sommerfeld–Norton) | No: perfect ground for the currents, real ground only in the pattern |
 | **Wires in or through the ground** (radials, ground rods) | Yes | No | No |
-| **Wires ending on real ground** | Treated as if the ground were perfect (warned) | Not reliable (warned) | Same as wiremom |
+| **Wires ending on real ground** | Treated as if the ground were perfect (warned) | Not reliable (warned) | Same as Galerkin |
 | **Transmission lines** | Yes, with loss | Yes, lossless only | No |
 | **Transformers** (baluns, ununs) | Yes | Yes | No |
 | **Plates** | Yes, flat plates | No (NEC-2 patches are only for closed surfaces) | No |
 | **Steel wire** (permeability) | Yes | Approximated (σ/μr) | Yes |
 | **Sloping ground** (hillside) | Yes, exact for an endless slope | No | No |
 | **Terrain** (profiles around the site) | Yes, patterns only | No | No |
-| **Second ground area** (sea, marsh, cliff) | Gradual change across the boundary, or the ground where each ray reflects | Only the ground where each ray reflects (GD card) | Gradual change or reflection point, like wiremom |
+| **Second ground area** (sea, marsh, cliff) | Gradual change across the boundary, or the ground where each ray reflects | Only the ground where each ray reflects (GD card) | Gradual change or reflection point, like Galerkin |
 | **How it runs** | Inside the program, on all cores; sweeps reuse the slow ground calculation | A separate program run for each calculation, many at once | Inside the program, on all cores |
 
 On the six built-in examples the three engines agree within 0.07 dB in gain. The
@@ -238,9 +238,9 @@ In practice:
 - **Free space or perfect ground:** all three agree closely.
 - **Low antennas over real ground:** MININEC's impedance can be off. Its currents assume
   perfect ground, so a low dipole's feed resistance and resonance shift compared with
-  wiremom and NEC-2.
-- **Ground-mounted verticals, buried radials, ground rods:** only wiremom models these properly.
-- **Feed lines, phasing lines and stubs:** wiremom includes line loss, NEC-2 treats lines
+  Galerkin and NEC-2.
+- **Ground-mounted verticals, buried radials, ground rods:** only Galerkin models these properly.
+- **Feed lines, phasing lines and stubs:** Galerkin includes line loss, NEC-2 treats lines
   as lossless, and MININEC can't model them.
 - **Comparing with MMANA:** MININEC is closest to MMANA.
 - **Comparing with EZNEC, 4nec2 or other NEC tools:** NEC-2 is the standard reference.
@@ -277,7 +277,7 @@ Where wires join at or below the ground surface, wireant checks that NEC's segme
 currents balance there and warns if they don't (NEC may not have joined the wires, and
 its results can't then be trusted). It is still **experimental**: checked with real
 NEC-5 on a 20 m vertical over 32 buried radials, run both from wireant and from EZNEC,
-which agree with wiremom (30.6% and 33.7% efficiency for 5 m and 8 m radials, against
+which agree with Galerkin (30.6% and 33.7% efficiency for 5 m and 8 m radials, against
 NEC-5's 30.65% and 33.78%), but not with NEC-4. The last run's input, output and
 messages are kept (Preferences shows where) so that a run that fails can be looked at.
 
@@ -322,11 +322,11 @@ These are the weaker spots, with how far they have been checked.
   - **Buried wires:** a vertical with 8 buried radials takes about 70 ms per
     frequency (sea water needs finer tables: about 0.3 s for 16 radials).
   - **Everything else:** for the 3-element Yagi (24-point sweep with gain and
-    F/B, 12 threads), wiremom takes about 110 ms in free space, against 90 ms for
+    F/B, 12 threads), Galerkin takes about 110 ms in free space, against 90 ms for
     MININEC and 170 ms for NEC-2. On perfect ground all three take about
-    130 ms. Over real ground wiremom takes 350 ms, NEC-2 210 ms, and MININEC
+    130 ms. Over real ground Galerkin takes 350 ms, NEC-2 210 ms, and MININEC
     130 ms (but MININEC doesn't put real ground into the currents). A single
-    calculation is faster with wiremom than with NEC-2 in every case.
+    calculation is faster with Galerkin than with NEC-2 in every case.
 - **Plates:** flat parallelograms only, above the ground (not in it). Large
   plates grow the problem quickly; a 1 m plate at 144 MHz is fine, but meshes of
   thousands of triangles take seconds.
@@ -342,9 +342,9 @@ These are the weaker spots, with how far they have been checked.
   modelled by turning the antenna, which NEC-2 files can't express: exported
   decks keep the full description in a `CM wireant ground2` line, and NEC-2
   itself reads the GD card as a boundary along +X.
-- **Sloping ground:** wiremom only, a single endless slope through the origin,
+- **Sloping ground:** Galerkin only, a single endless slope through the origin,
   and not together with a second ground.
-- **Terrain:** wiremom only, patterns only (the impedance and efficiency see the
+- **Terrain:** Galerkin only, patterns only (the impedance and efficiency see the
   ground under the antenna), two-dimensional toward each bearing, one ground
   for all of it, and not together with a second ground. Within a few degrees of
   grazing the results are approximate. Elevation data is the surface, partly
@@ -421,9 +421,7 @@ wireant while it starts, the next start uses OpenGL; `WIREANT_RENDERER=wgpu` tri
 default renderer again.
 
  To build it yourself you need Rust (<https://rustup.rs>) and a C
-compiler (`sudo apt install build-essential` on Debian/Ubuntu/Zorin). Cargo fetches the
-wiremom engine from <https://github.com/tanganyika/wiremom> at the commit pinned in
-`Cargo.lock`. Then:
+compiler (`sudo apt install build-essential` on Debian/Ubuntu/Zorin). Then:
 
 ```sh
 ./install.sh        # builds if needed, installs to ~/.local (menu entry, icon, file types)
@@ -448,7 +446,7 @@ installing apps from the browser or file manager you used. Later releases instal
 
 The Android app is the same program with a touch layout: on a phone the tabs move to a bottom
 bar, and light or dark follows the phone. File → Open and Save use Android's file picker. It
-has the wiremom and MININEC engines only: there is no NEC-2 engine and no external NEC program,
+has the Galerkin and MININEC engines only: there is no NEC-2 engine and no external NEC program,
 because Android can't run them. To build the APK yourself, see [android/README.md](android/README.md).
 
 ## Project layout
@@ -457,7 +455,8 @@ because Android can't run them. To build the APK yourself, see [android/README.m
 |---|---|
 | `src/mom.rs` | built-in solver (segmentation, matrix fill, LU, far field, sweeps) |
 | `src/nec.rs` | NEC-2 engine bridge (deck writer, report parser) |
-| `src/wm.rs` | wiremom engine bridge (antenna → wiremom model, results → shared result types); the engine itself is the [wiremom](https://github.com/tanganyika/wiremom) crate |
+| `src/gk.rs` | Galerkin engine bridge (antenna → Galerkin model, results → shared result types) |
+| `galerkin/` | the Galerkin engine itself, a separate crate in this workspace (MIT OR Apache-2.0), with its own tests, examples and Python reference tools ([galerkin/README.md](galerkin/README.md)) |
 | `nec2c/`, `build.rs` | bundled nec2c 1.3.1 source (public domain) and its build |
 | `src/maa.rs`, `src/nec_file.rs`, `src/ez.rs` | file formats |
 | `src/optimize.rs` | optimizer |
@@ -471,26 +470,15 @@ because Android can't run them. To build the APK yourself, see [android/README.m
 | `.github/workflows/build.yml`, `packaging/` | CI and the Linux, Windows, macOS and Android packages |
 | `android/` | Android app: builds the same sources into an APK ([android/README.md](android/README.md)) |
 
-## Working on the wiremom engine at the same time
+## Tests
 
-To build against a local wiremom checkout (`../wiremom`) instead of the pinned GitHub
-commit, create `.cargo/config.toml` (git-ignored) containing:
-
-```toml
-[patch."https://github.com/tanganyika/wiremom"]
-wiremom = { path = "../wiremom" }
-```
-
-While that is in place Cargo rewrites `Cargo.lock` without the pinned commit, so don't
-commit `Cargo.lock` then. When the engine change is done: push wiremom, delete the file,
-and run `cargo update -p wiremom` to pin the new commit.
-
-`cargo test --release` runs the tests (solver accuracy, file round trips, NEC-2 agreement).
+`cargo test --release` runs wireant's tests (solver accuracy, file round trips, NEC-2
+agreement) and the Galerkin engine's own (`-p wireant` or `-p galerkin` for one alone).
 
 ## Credits
 
 - NEC-2: Lawrence Livermore National Laboratory (public domain); C translation `nec2c` by Neoklis Kyriazis (5B4AZ), bundled in `nec2c/` with its own README and COPYING.
-- The wiremom engine: [wiremom](https://github.com/tanganyika/wiremom), licensed MIT OR Apache-2.0.
+- The Galerkin engine (`galerkin/`, developed as wiremom up to 0.12.3), licensed MIT OR Apache-2.0.
 - The MININEC method: J. C. Logan and J. W. Rockway, Naval Ocean Systems Center.
 - The EZNEC file layout follows the notes collected by the open-source `ezparse` project (S. Falco and H. McGavran); no code from it is used.
 
@@ -505,5 +493,5 @@ License, or (at your option) any later version. See [LICENSE](LICENSE).
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
 even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
-The bundled `nec2c` source keeps its own terms (public domain, per its README), and the wiremom
-engine is MIT OR Apache-2.0; both may be distributed as part of this GPL program.
+The bundled `nec2c` source keeps its own terms (public domain, per its README), and the Galerkin
+engine in `galerkin/` is MIT OR Apache-2.0; both may be distributed as part of this GPL program.

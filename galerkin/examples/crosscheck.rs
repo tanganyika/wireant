@@ -3,7 +3,7 @@
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
 use std::time::Instant;
-use wiremom::{C0, Ground, Model, RealGround, Wire};
+use galerkin::{C0, Ground, Model, RealGround, Wire};
 fn radials(f: f64, g: RealGround, n: usize, depth: f64) -> Model {
     let lam = C0 / f;
     let mut w = vec![Wire::new([0.0, 0.0, -1.0], [0.0, 0.0, 0.24 * lam], 0.005, 26)];

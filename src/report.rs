@@ -1033,7 +1033,7 @@ pub struct EngineRun {
     pub sweep: Result<crate::mom::SweepResult, String>,
 }
 
-/// The same antenna through wiremom and the external NEC program.
+/// The same antenna through Galerkin and the external NEC program.
 pub struct Comparison {
     pub runs: Vec<EngineRun>,
     pub f0: f64,
@@ -1043,7 +1043,7 @@ pub struct Comparison {
 /// Points in the comparison's sweep (±5% round the antenna's frequency).
 const COMPARE_STEPS: usize = 21;
 
-/// Calculates `ant` with wiremom and with the external NEC program: the full
+/// Calculates `ant` with Galerkin and with the external NEC program: the full
 /// calculation at its frequency, then a sweep. An engine that fails is reported,
 /// not fatal; asking to stop is.
 pub fn compare(ant: &Antenna, prog: &crate::progress::Progress) -> Result<Comparison, String> {
@@ -1054,7 +1054,7 @@ pub fn compare(ant: &Antenna, prog: &crate::progress::Progress) -> Result<Compar
     let program = crate::settings::get().nec_path;
     let program = Path::new(program.trim()).file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let mut runs = vec![];
-    for (engine, label) in [(Engine::Wiremom, "wiremom".to_string()), (Engine::External, if program.is_empty() { "External NEC".to_string() } else { format!("External NEC ({program})") })] {
+    for (engine, label) in [(Engine::Galerkin, "Galerkin".to_string()), (Engine::External, if program.is_empty() { "External NEC".to_string() } else { format!("External NEC ({program})") })] {
         let mut a = ant.clone();
         a.engine = engine;
         let calc = crate::mom::calculate_tracked(&a, prog);
@@ -1093,7 +1093,7 @@ pub fn build_comparison(ant: &Antenna, source: Option<&Path>, cmp: &Comparison) 
             GroundKind::Real => format!("real ground εr {}, σ {} mS/m", g.eps_r, g.sigma_ms),
         }),
         ("Wire material".into(), ant.material.label().into()),
-        ("Wire ends".into(), if ant.open_ends { "open, as NEC models them".into() } else { "flat caps (solid rod) for wiremom; NEC treats ends as open".into() }),
+        ("Wire ends".into(), if ant.open_ends { "open, as NEC models them".into() } else { "flat caps (solid rod) for Galerkin; NEC treats ends as open".into() }),
         ("SWR reference".into(), format!("{} Ω", ant.z0)),
         ("Wires".into(), format!("{} ({}: {}, {}: {})", ant.wires.len(), a.label, segs(a), b.label, segs(b))),
     ]);
@@ -1216,7 +1216,7 @@ pub fn build_comparison(ant: &Antenna, source: Option<&Path>, cmp: &Comparison) 
         .collect();
     d.heading("Notes");
     d.para(
-        "Both engines get the same wires, sources, loads and ground. wiremom solves with triangle currents and Galerkin testing; NEC programs \
+        "Both engines get the same wires, sources, loads and ground. The Galerkin engine solves with triangle currents and Galerkin testing; NEC programs \
          use their own current expansion and point matching, so expect small differences in impedance, and larger ones for thick or closely \
          spaced wires, sharp bends and wires near the ground. The patterns are each engine's own 1° cuts through its own maximum.",
         9.0,
@@ -1390,7 +1390,7 @@ mod blank_tests {
         let a = Antenna::blank();
         assert!(a.wires.is_empty() && a.sources.is_empty() && a.loads.is_empty());
         // calculations refuse politely, on every engine
-        for e in [Engine::Wiremom, Engine::Mininec, Engine::Nec2] {
+        for e in [Engine::Galerkin, Engine::Mininec, Engine::Nec2] {
             let mut b = a.clone();
             b.engine = e;
             assert!(crate::mom::calculate(&b).is_err(), "{e:?}");

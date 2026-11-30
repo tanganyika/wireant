@@ -1,7 +1,7 @@
 //! A 20 m dipole 10 m up on a hillside: gain toward the valley and back up the
 //! hill as the slope grows (infinite slope, average ground).
 use num_complex::Complex64 as C;
-use wiremom::{Ground, Model, RealGround, Slope, Wire};
+use galerkin::{Ground, Model, RealGround, Slope, Wire};
 
 fn main() {
     let f = 14.2e6;

@@ -18,7 +18,7 @@ is left; **Stop** ends the sweep. Three plots appear:
 
 The vertical line marks the antenna's own frequency.
 
-All engines run the frequencies in parallel. wiremom also shares its slow real-ground tables
+All engines run the frequencies in parallel. Galerkin also shares its slow real-ground tables
 between the frequencies of a sweep.
 
 To find resonances and bandwidth exactly, use **Tools → Resonance finder**. See [Tools](tools.md).

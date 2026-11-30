@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 import nec2_compare as nc  # noqa: E402
-from wiremom import ground as gnd  # noqa: E402
+from galerkin import ground as gnd  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "..", "tests", "data", "reference.json")
 
@@ -37,7 +37,7 @@ def case_json(case):
     g = case.ground
     ground = {"kind": "free"} if g is None else {"kind": "pec"} if g == "pec" else \
         {"kind": "real", "eps_r": g[0], "sigma": g[1]}
-    zp, gp = nc.wiremom_solve(case)
+    zp, gp = nc.galerkin_solve(case)
     out = {
         "name": case.name, "freq": case.freq, "ground": ground,
         "wires": [{"start": list(w.start), "end": list(w.end), "radius": w.radius, "nseg": w.nseg,

@@ -1,7 +1,7 @@
 """Reference values for tests/thick.rs ("hallen" in tests/data/thick_dipole.json).
 
 Hallen's equation with the exact (tube) kernel, delta gap,
-piecewise-linear current, point matching at the nodes.  Separate from wiremom's
+piecewise-linear current, point matching at the nodes.  Separate from galerkin's
 MPIE/Galerkin code: different equation, basis, testing and singular treatment
 (scipy quad with breakpoints on the full kernel via ellipkm1)."""
 import sys

@@ -1,6 +1,6 @@
 """Antenna (20 m vertical, 16 x 5 m radials) from two corrected references,
 interpolated in the effective height of the target's charge; checked against
-wiremom modelling the target directly."""
+galerkin modelling the target directly."""
 import subprocess, sys, math
 import numpy as np
 from xsec import solve
@@ -31,4 +31,4 @@ if __name__ == "__main__":
     for zt, lo, hi in ((3e-3, -3e-3, 6e-3), (1.5e-3, -3e-3, 3e-3), (-1.5e-3, -3e-3, 3e-3), (6e-3, -3e-3, 3e-3)):
         z, e, h = interp(0, 1, zt, lo, hi)
         zt_, et = ant(zt, 0j)
-        print(f"target bare wire at {zt*1e3:+.1f} mm (effective {h*1e3:+.2f} mm): interpolated {z.real:.1f}{z.imag:+.1f}j {100*e:.1f}%   wiremom directly {zt_.real:.1f}{zt_.imag:+.1f}j {100*et:.1f}%", flush=True)
+        print(f"target bare wire at {zt*1e3:+.1f} mm (effective {h*1e3:+.2f} mm): interpolated {z.real:.1f}{z.imag:+.1f}j {100*e:.1f}%   galerkin directly {zt_.real:.1f}{zt_.imag:+.1f}j {100*et:.1f}%", flush=True)

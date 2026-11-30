@@ -1,4 +1,4 @@
-//! # wiremom
+//! # galerkin
 //!
 //! An open-source thin-wire method-of-moments antenna solver using the
 //! mixed-potential integral equation (MPIE) with triangle basis functions and
@@ -6,13 +6,13 @@
 //! ground by the Sommerfeld half-space solution, level or sloping.
 //!
 //! ```
-//! use wiremom::{Ground, Model, Wire, C0};
+//! use galerkin::{Ground, Model, Wire, C0};
 //! use num_complex::Complex64 as C;
 //!
 //! let f = 14.2e6;
 //! let lam = C0 / f;
 //! let wire = Wire::new([0.0, -0.24 * lam, 10.0], [0.0, 0.24 * lam, 10.0], 0.001, 40);
-//! let mut m = Model::new(vec![wire], Ground::Real(wiremom::RealGround::AVERAGE));
+//! let mut m = Model::new(vec![wire], Ground::Real(galerkin::RealGround::AVERAGE));
 //! m.add_source(0, 20, C::new(1.0, 0.0));
 //! let sol = m.solve(f).unwrap();
 //! let z = sol.input_impedance();

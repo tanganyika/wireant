@@ -1,11 +1,11 @@
-//! Flat end caps: wiremom's open and capped dipole against the body-of-revolution
+//! Flat end caps: galerkin's open and capped dipole against the body-of-revolution
 //! reference (tests/data/thick_dipole.json, "caps"), then the cap's effect on a
 //! thick Yagi element's resonance.
 //!
 //! cargo run --release --example end_caps
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
-use wiremom::*;
+use galerkin::*;
 
 fn dipole(kh: f64, ka: f64, da: f64, caps: bool) -> C {
     let (h, a) = (kh / (2.0 * PI), ka / (2.0 * PI));
@@ -20,7 +20,7 @@ fn dipole(kh: f64, ka: f64, da: f64, caps: bool) -> C {
 fn main() {
     let s = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/thick_dipole.json")).unwrap();
     let d: serde_json::Value = serde_json::from_str(&s).unwrap();
-    println!("{:>5} {:>5} {:>4} {:>5} | {:>18} {:>18} | {:>8}", "ka", "kh", "d/a", "caps", "BoR G+jB mS", "wiremom", "|dY|/|Y|");
+    println!("{:>5} {:>5} {:>4} {:>5} | {:>18} {:>18} | {:>8}", "ka", "kh", "d/a", "caps", "BoR G+jB mS", "galerkin", "|dY|/|Y|");
     for r in d["caps"].as_array().unwrap() {
         let (ka, kh, da, caps) = (r["ka"].as_f64().unwrap(), r["kh"].as_f64().unwrap(), r["da"].as_f64().unwrap(), r["caps"].as_bool().unwrap());
         let y = C::new(r["G"].as_f64().unwrap(), r["B"].as_f64().unwrap());

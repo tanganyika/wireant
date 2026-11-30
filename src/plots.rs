@@ -654,7 +654,7 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
             painter.add(egui::Shape::line(pts.iter().map(|&q| at(q)).collect(), Stroke::new(1.6, brown)));
             // where it passes the grid's edge (or its end, if nearer)
             let d = pts.last().unwrap()[0].min(span * 1.1);
-            let hd = wiremom::Profile::new(0.0, pts.clone()).height(d);
+            let hd = galerkin::Profile::new(0.0, pts.clone()).height(d);
             painter.text(at([d, hd]), Align2::LEFT_BOTTOM, format!("terrain {:.0}°", pr.bearing_deg), FontId::proportional(11.0), brown);
         }
     }

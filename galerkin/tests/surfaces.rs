@@ -3,7 +3,7 @@
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
 use std::time::Instant;
-use wiremom::{Ground, Model, RealGround, Surface, Wire};
+use galerkin::{Ground, Model, RealGround, Surface, Wire};
 
 const F: f64 = 299.792458e6; // wavelength 1 m
 const ONE: C = C::new(1.0, 0.0);

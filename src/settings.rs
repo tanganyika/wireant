@@ -17,7 +17,7 @@ pub struct Settings {
     pub open_last: bool,
     /// After opening an antenna file (at start-up or later), go to the Calculate tab and calculate it.
     pub calc_on_open: bool,
-    /// Engine chosen at start-up (None = wiremom). `WIREANT_ENGINE` overrides it.
+    /// Engine chosen at start-up (None = Galerkin). `WIREANT_ENGINE` overrides it.
     pub default_engine: Option<Engine>,
     /// An external NEC program (NEC-4, NEC-5 or another NEC-2 build) the user has a copy of.
     pub nec_path: String,
@@ -51,7 +51,7 @@ impl Default for Settings {
 
 pub fn engine_key(e: Engine) -> &'static str {
     match e {
-        Engine::Wiremom => "wiremom",
+        Engine::Galerkin => "galerkin",
         Engine::Mininec => "mininec",
         Engine::Nec2 => "nec2",
         Engine::External => "external",
@@ -60,7 +60,8 @@ pub fn engine_key(e: Engine) -> &'static str {
 
 pub fn engine_from_key(s: &str) -> Option<Engine> {
     match s.trim().to_ascii_lowercase().as_str() {
-        "wiremom" => Some(Engine::Wiremom),
+        // "wiremom": the engine's name until 0.12.3, in older settings and scripts
+        "galerkin" | "wiremom" => Some(Engine::Galerkin),
         "mininec" => Some(Engine::Mininec),
         "nec2" | "nec" | "nec-2" => Some(Engine::Nec2),
         "external" => Some(Engine::External),

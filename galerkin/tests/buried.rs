@@ -3,8 +3,8 @@
 
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
-use wiremom::sommerfeld::{Coeffs, Side, reflected_dyadic_side, transmitted_dyadic};
-use wiremom::{C0, Ground, MU0, Model, RealGround, Wire};
+use galerkin::sommerfeld::{Coeffs, Side, reflected_dyadic_side, transmitted_dyadic};
+use galerkin::{C0, Ground, MU0, Model, RealGround, Wire};
 
 const ONE: C = C::new(1.0, 0.0);
 const J: C = C::new(0.0, 1.0);
@@ -194,7 +194,7 @@ fn ground_side_table_matches_direct_integration() {
     // the ground-side reflection table against direct integration, out to grazing
     // angles, for grounds from poor to sea water (sea water used to blow up: the
     // table divided the lateral wave by the ground's attenuation along R)
-    use wiremom::sommerfeld::{Table, Window};
+    use galerkin::sommerfeld::{Table, Window};
     for (f, g) in [(28e6, RealGround::POOR), (7.1e6, RealGround::AVERAGE), (1.9e6, RealGround::VERY_GOOD), (3.6e6, RealGround::SEA_WATER)] {
         let eps = g.eps_c(f);
         let g0 = g.gamma0(f);
@@ -213,7 +213,7 @@ fn ground_side_table_matches_direct_integration() {
 
 #[test]
 fn transmission_table_matches_direct_integration() {
-    use wiremom::sommerfeld::TransTable;
+    use galerkin::sommerfeld::TransTable;
     for (f, g) in [(28e6, RealGround::POOR), (7.1e6, RealGround::AVERAGE), (3.6e6, RealGround::SEA_WATER)] {
         let lam = C0 / f;
         let eps = g.eps_c(f);

@@ -70,10 +70,10 @@ is found.
   losses are taken away. Like NEC's figures, it counts the ground wave (the surface wave along the
   ground) as lost: that is what a low vertical sends along the ground rather than into the sky.
 
-MININEC always finds the currents over perfect ground. So does wiremom when wires end on real
+MININEC always finds the currents over perfect ground. So does Galerkin when wires end on real
 ground. For these, the ground figure is labelled **ground (reflection)**: it is only what the
 ground's reflection takes. The loss in the ground close to the antenna, which can be large for a
-vertical with few radials, is not included. To model it, use wiremom with buried radials or
+vertical with few radials, is not included. To model it, use galerkin with buried radials or
 ground rods (wires below z = 0).
 
 ### NEC efficiency

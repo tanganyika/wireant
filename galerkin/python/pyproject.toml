@@ -1,5 +1,5 @@
 [project]
-name = "wiremom"
+name = "galerkin"
 version = "0.1.0"
 description = "Open-source thin-wire method-of-moments antenna solver (MPIE formulation, Sommerfeld ground)"
 readme = "README.md"
@@ -15,7 +15,7 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["wiremom"]
+packages = ["galerkin"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

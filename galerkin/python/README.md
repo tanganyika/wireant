@@ -1,4 +1,4 @@
-# wiremom — Python prototype (frozen)
+# galerkin — Python prototype (frozen)
 
 > This is the original Python prototype, kept as a **read-only reference**. The
 > engine is now the Rust crate in the repository root; new work happens there.
@@ -63,7 +63,7 @@ The field reflected by a lossy half-space is written as Sommerfeld integrals.
 Each plane wave in the source's spectrum reflects with its own TE/TM Fresnel
 coefficient, and integrating over azimuth leaves J0/J1/J2 Bessel integrals over
 the radial wavenumber
-([ground.py](wiremom/ground.py) has the formulas). As in NEC-2:
+([ground.py](galerkin/ground.py) has the formulas). As in NEC-2:
 
 - The near-singular part, the quasi-static image scaled by
   `Γ0 = (ε−1)/(ε+1)`, is taken out and handled by the same analytic image
@@ -91,7 +91,7 @@ but buried or ground-connected wires don't yet.
 ## Usage
 
 ```python
-from wiremom import Structure, Model, C0
+from galerkin import Structure, Model, C0
 
 f = 14.2e6
 lam = C0 / f
@@ -144,11 +144,11 @@ integrals against the closed-form image for a perfect conductor (to 1e-7) and
 the tables against direct integration for every soil preset.
 
 Resistance and gain agree closely. Most of the impedance difference is in the
-reactance, because NEC-2 drives a whole segment while wiremom drives a node. The
+reactance, because NEC-2 drives a whole segment while galerkin drives a node. The
 loading-coil case is largest because the coil cancels most of the dipole's
 −720 Ω, which magnifies a ~14 Ω difference. NEC-2's own value moves toward
-wiremom's as its segmentation is refined (−743 → −732 → −725 Ω for 20 → 40 → 80
-segments), while wiremom's barely changes.
+galerkin's as its segmentation is refined (−743 → −732 → −725 Ω for 20 → 40 → 80
+segments), while galerkin's barely changes.
 
 ## Development
 

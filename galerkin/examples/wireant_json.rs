@@ -4,7 +4,7 @@
 //! cargo run --release --example wireant_json -- antenna.json [MHz ...]
 use num_complex::Complex64 as C;
 use serde_json::Value;
-use wiremom::*;
+use galerkin::*;
 
 fn model(a: &Value, seg_scale: f64, kernel: Kernel, caps: bool) -> Model {
     let v3 = |v: &Value| [v[0].as_f64().unwrap(), v[1].as_f64().unwrap(), v[2].as_f64().unwrap()];

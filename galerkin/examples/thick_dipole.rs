@@ -10,7 +10,7 @@
 use num_complex::Complex64 as C;
 use serde_json::Value;
 use std::f64::consts::PI;
-use wiremom::*;
+use galerkin::*;
 
 fn admittance(kh: f64, ka: f64, n: usize, kernel: Kernel) -> C {
     let (h, a) = (kh / (2.0 * PI), ka / (2.0 * PI));

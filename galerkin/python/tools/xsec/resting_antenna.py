@@ -1,7 +1,7 @@
 """20 m quarter-wave vertical over average ground, 16 radials (1 mm copper, bare
 or 0.75 mm PVC) above, resting on and in the soil: impedance and efficiency from
 the 2-D near field corrected onto bare radials 3 mm above and 3 mm below the
-surface (both, as a check).  Needs wiremom with extra_p-experiment.patch and the
+surface (both, as a check).  Needs galerkin with extra_p-experiment.patch and the
 eff-runner built from it:  python3 resting_antenna.py path/to/eff"""
 import math, subprocess, sys, json
 from xsec import solve

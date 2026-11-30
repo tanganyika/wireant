@@ -4,8 +4,8 @@
 
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
-use wiremom::terrain::knife_edge;
-use wiremom::{Boundary, Ground, Model, Profile, RealGround, SecondGround, Slope, Terrain, Wire};
+use galerkin::terrain::knife_edge;
+use galerkin::{Boundary, Ground, Model, Profile, RealGround, SecondGround, Slope, Terrain, Wire};
 
 const F: f64 = 14.2e6;
 

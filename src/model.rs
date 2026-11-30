@@ -319,13 +319,13 @@ pub struct Ground {
     /// A second ground medium (sea, marsh) away from the antenna, far field only.
     pub second: SecondMedium,
     /// Sloping ground: the surface is tilted this many degrees from level through
-    /// the origin (0 = level).  wiremom engine only.
+    /// the origin (0 = level).  Galerkin engine only.
     pub slope_deg: f64,
     /// Azimuth the slope falls toward, degrees from +X toward +Y (as the patterns).
     pub downhill_deg: f64,
-    /// The terrain's height along bearings, for the patterns (wiremom only).
+    /// The terrain's height along bearings, for the patterns (Galerkin only).
     pub terrain: TerrainSpec,
-    /// Where wires lying at height 0 on real ground go (wiremom only).
+    /// Where wires lying at height 0 on real ground go (Galerkin only).
     pub surface_wires: SurfaceWires,
 }
 
@@ -386,9 +386,9 @@ impl TerrainSpec {
         self.enabled && !self.profiles.is_empty()
     }
 
-    pub fn to_wiremom(&self) -> Option<wiremom::Terrain> {
-        self.active().then(|| wiremom::Terrain {
-            profiles: self.profiles.iter().map(|p| wiremom::Profile::new(p.bearing_deg.to_radians(), p.points.clone())).collect(),
+    pub fn to_galerkin(&self) -> Option<galerkin::Terrain> {
+        self.active().then(|| galerkin::Terrain {
+            profiles: self.profiles.iter().map(|p| galerkin::Profile::new(p.bearing_deg.to_radians(), p.points.clone())).collect(),
         })
     }
 }
@@ -445,9 +445,9 @@ fn fmt_num(x: f64) -> String {
 }
 
 impl Ground {
-    /// The slope for wiremom, when the ground is tilted.
-    pub fn slope(&self) -> Option<wiremom::Slope> {
-        (self.kind != GroundKind::Free && self.slope_deg.abs() > 1e-9).then(|| wiremom::Slope::new(self.slope_deg.to_radians(), self.downhill_deg.to_radians()))
+    /// The slope for Galerkin, when the ground is tilted.
+    pub fn slope(&self) -> Option<galerkin::Slope> {
+        (self.kind != GroundKind::Free && self.slope_deg.abs() > 1e-9).then(|| galerkin::Slope::new(self.slope_deg.to_radians(), self.downhill_deg.to_radians()))
     }
 
     /// Height of `p` (with "add height") above the ground surface, measured square to
@@ -508,7 +508,7 @@ pub struct SecondMedium {
     pub bearing_deg: f64,
     /// how far medium 2's surface lies below the primary ground (m)
     pub drop: f64,
-    /// smooth transition over the first Fresnel zone (wiremom, MININEC) instead of
+    /// smooth transition over the first Fresnel zone (Galerkin, MININEC) instead of
     /// the medium at the reflection point (NEC-2)
     pub fresnel: bool,
 }
@@ -520,17 +520,17 @@ impl Default for SecondMedium {
 }
 
 impl SecondMedium {
-    /// The wiremom description (None unless enabled).
-    pub fn to_wiremom(&self) -> Option<wiremom::SecondGround> {
+    /// The Galerkin description (None unless enabled).
+    pub fn to_galerkin(&self) -> Option<galerkin::SecondGround> {
         if !self.enabled {
             return None;
         }
         let boundary = if self.circle {
-            wiremom::Boundary::Circle { radius: self.distance.max(0.0) }
+            galerkin::Boundary::Circle { radius: self.distance.max(0.0) }
         } else {
-            wiremom::Boundary::Line { distance: self.distance, azimuth: self.bearing_deg.to_radians() }
+            galerkin::Boundary::Line { distance: self.distance, azimuth: self.bearing_deg.to_radians() }
         };
-        let mut g = wiremom::SecondGround::new(wiremom::RealGround { eps_r: self.eps_r, sigma: self.sigma_ms * 1e-3 }, boundary);
+        let mut g = galerkin::SecondGround::new(galerkin::RealGround { eps_r: self.eps_r, sigma: self.sigma_ms * 1e-3 }, boundary);
         g.drop = self.drop.max(0.0);
         g.fresnel = self.fresnel;
         Some(g)
@@ -589,9 +589,11 @@ pub enum Engine {
     Mininec,
     /// The bundled public-domain NEC-2 engine (nec2c), with Sommerfeld real ground.
     Nec2,
-    /// The wiremom engine: MPIE with triangle basis functions and Galerkin testing,
-    /// Sommerfeld real ground, in-process and multi-threaded.
-    Wiremom,
+    /// The Galerkin engine: MPIE with triangle basis functions and Galerkin testing,
+    /// Sommerfeld real ground, in-process and multi-threaded.  Called wiremom up to
+    /// 0.12.3; files saved then still load.
+    #[serde(alias = "wiremom")]
+    Galerkin,
     /// An external NEC program the user has a licence for (NEC-4, NEC-5 or another
     /// build), set under File → Preferences; run like NEC-2 with the same card deck.
     External,
@@ -602,7 +604,7 @@ impl Engine {
         match self {
             Engine::Mininec => "MININEC (built-in, multi-threaded)",
             Engine::Nec2 => "NEC-2 (nec2c, Sommerfeld ground)",
-            Engine::Wiremom => "wiremom (built-in MPIE, Sommerfeld ground)",
+            Engine::Galerkin => "Galerkin (built-in MPIE, Sommerfeld ground)",
             Engine::External => "External NEC (your own copy; experimental)",
         }
     }
@@ -698,7 +700,7 @@ impl Default for Segmentation {
 }
 
 /// A flat conducting plate (parallelogram) from `corner` along `edge1` and
-/// `edge2`.  Modelled by the wiremom engine; a wire ending on the plate connects to
+/// `edge2`.  Modelled by the Galerkin engine; a wire ending on the plate connects to
 /// it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -798,7 +800,7 @@ impl Transformer {
 }
 
 /// A transmission line between two places on wires (a feed line, phasing line or
-/// stub).  Modelled by the wiremom and NEC-2 engines.
+/// stub).  Modelled by the Galerkin and NEC-2 engines.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TLine {
@@ -899,7 +901,7 @@ pub struct Antenna {
     /// Solver choice (an app setting, not stored in .maa files).
     pub engine: Engine,
     /// Wire ends are open, as on a hollow tube, rather than flat caps that carry charge
-    /// like the end of a solid rod (wiremom only: MININEC and NEC treat every end as open).
+    /// like the end of a solid rod (Galerkin only: MININEC and NEC treat every end as open).
     pub open_ends: bool,
 }
 
@@ -1002,7 +1004,7 @@ impl Antenna {
             fb_el: 60.0,
             user_rho: 1.72e-8,
             user_mu: 1.0,
-            engine: Engine::Wiremom,
+            engine: Engine::Galerkin,
             open_ends: false,
         };
         let src = |w| Source { wire: w, pos: 0.5, phase_deg: 0.0, volts: 1.0, current: false };

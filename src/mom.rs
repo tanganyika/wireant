@@ -96,7 +96,7 @@ pub fn wire_segment_lengths(len: f64, lambda: f64, seg: i32, r: f64, sp: &Segmen
 /// MININEC and NEC-2's segmentation note.
 pub const SHORT_SEGMENTS_NOTE: &str = "segments are shorter than the wire diameter.";
 
-/// The shortest segment wiremom is given, as a multiple of the wire radius.  Its tube
+/// The shortest segment Galerkin is given, as a multiple of the wire radius.  Its tube
 /// kernel stays accurate down to about half a radius, where MININEC and NEC-2's thin-wire
 /// kernels need a diameter.
 pub const WIREMOM_MIN_SEG_RADII: f64 = 0.5;
@@ -215,7 +215,7 @@ pub fn build_mesh(ant: &Antenna, lambda: f64) -> Result<Mesh, String> {
         // ground, as at a vertical's base, are fine.
         if grounded && ant.engine == Engine::Mininec && p1[2].abs() < 1e-6 && p2[2].abs() < 1e-6 {
             return Err(format!(
-                "Wire {} lies on the ground (height 0 at both ends), which the MININEC engine can't model. Raise it a little, or use the wiremom engine, which models wires on or in real ground.",
+                "Wire {} lies on the ground (height 0 at both ends), which the MININEC engine can't model. Raise it a little, or use the Galerkin engine, which models wires on or in real ground.",
                 wi + 1
             ));
         }
@@ -670,9 +670,9 @@ impl Radiator {
     }
 
     /// Image sums weighted by the primary and second ground's shares of each
-    /// element's reflection (see `wiremom::farground`).
-    fn image_split(&self, r: V3, sg: &wiremom::SecondGround, el: f64, az: f64) -> ([C; 3], [C; 3]) {
-        let ray = wiremom::farground::Ray::new(el, az, self.k);
+    /// element's reflection (see `galerkin::farground`).
+    fn image_split(&self, r: V3, sg: &galerkin::SecondGround, el: f64, az: f64) -> ([C; 3], [C; 3]) {
+        let ray = galerkin::farground::Ray::new(el, az, self.k);
         let (mut a, mut b) = ([C::new(0.0, 0.0); 3], [C::new(0.0, 0.0); 3]);
         for (p, c) in self.pos.iter().zip(self.cur.iter()) {
             let ph = C::from_polar(1.0, self.k * dot(r, mirror(*p)));
@@ -728,7 +728,7 @@ impl Radiator {
             GroundKind::Real => fresnel(self.ground.eps_r, self.ground.sigma_ms),
         };
         if self.ground.kind != GroundKind::Free {
-            let second = if self.ground.second.enabled { self.ground.second.to_wiremom() } else { None };
+            let second = if self.ground.second.enabled { self.ground.second.to_galerkin() } else { None };
             if let Some(sg) = second {
                 let (i1, i2) = self.image_split(r, &sg, el, az);
                 let (rv2, rh2) = fresnel(sg.ground.eps_r, sg.ground.sigma * 1e3);
@@ -1040,12 +1040,12 @@ pub fn empty_mesh() -> Mesh {
     Mesh { segs: vec![], bases: vec![], wire_gaps: vec![], wire_segs: vec![], warnings: vec![], image: false }
 }
 
-/// Only wiremom models a sloping ground or terrain.
-pub const SLOPE_ENGINE_NOTE: &str = "Sloping ground needs the wiremom engine: MININEC and NEC-2 model level ground only. Choose wiremom, or set the slope to 0.";
-pub const TERRAIN_ENGINE_NOTE: &str = "Terrain needs the wiremom engine: MININEC and NEC-2 model level ground only. Choose wiremom, or turn the terrain off.";
+/// Only Galerkin models a sloping ground or terrain.
+pub const SLOPE_ENGINE_NOTE: &str = "Sloping ground needs the Galerkin engine: MININEC and NEC-2 model level ground only. Choose Galerkin, or set the slope to 0.";
+pub const TERRAIN_ENGINE_NOTE: &str = "Terrain needs the Galerkin engine: MININEC and NEC-2 model level ground only. Choose Galerkin, or turn the terrain off.";
 
 fn check_slope(ant: &Antenna) -> Result<(), String> {
-    if ant.engine != Engine::Wiremom && ant.ground.kind != GroundKind::Free {
+    if ant.engine != Engine::Galerkin && ant.ground.kind != GroundKind::Free {
         if ant.ground.slope().is_some() {
             return Err(SLOPE_ENGINE_NOTE.into());
         }
@@ -1066,17 +1066,17 @@ pub fn quick(ant: &Antenna, freq_mhz: f64, seg_freq_mhz: f64, need_far: bool) ->
             let sol = Solution { freq_mhz, currents: vec![], z_in: vec![r.z], p_in: 0.0, losses: [0.0; 2], n_unknowns: r.n_unknowns, n_segs: r.n_segs, t_fill_ms: 0.0, t_solve_ms: r.t_solve_ms };
             return Ok((r, empty_mesh(), sol, None));
         }
-        Engine::Wiremom => {
-            let (r, sol, rad, ..) = crate::wm::quick(ant, freq_mhz, seg_freq_mhz, need_far)?;
+        Engine::Galerkin => {
+            let (r, sol, rad, ..) = crate::gk::quick(ant, freq_mhz, seg_freq_mhz, need_far)?;
             return Ok((r, empty_mesh(), sol, rad));
         }
         Engine::Mininec => {}
     }
     if !ant.lines.is_empty() {
-        return Err("Transmission lines and transformers need the wiremom or NEC-2 engine (choose it under Calculate → Engine).".into());
+        return Err("Transmission lines and transformers need the Galerkin or NEC-2 engine (choose it under Calculate → Engine).".into());
     }
     if !ant.plates.is_empty() {
-        return Err("Plates need the wiremom engine (choose it under Calculate → Engine).".into());
+        return Err("Plates need the Galerkin engine (choose it under Calculate → Engine).".into());
     }
     let t0 = Instant::now();
     let mesh = build_mesh(ant, 299.792458 / seg_freq_mhz)?;
@@ -1130,7 +1130,7 @@ fn source_impedances(ant: &Antenna, freq_mhz: f64, seg_freq_mhz: f64) -> Result<
     check_slope(ant)?;
     match ant.engine {
         Engine::Nec2 | Engine::External => crate::nec::source_impedances(ant, freq_mhz, seg_freq_mhz),
-        Engine::Wiremom => Ok(crate::wm::quick(ant, freq_mhz, seg_freq_mhz, false)?.1.z_in),
+        Engine::Galerkin => Ok(crate::gk::quick(ant, freq_mhz, seg_freq_mhz, false)?.1.z_in),
         Engine::Mininec => {
             let mesh = build_mesh(ant, 299.792458 / seg_freq_mhz)?;
             Ok(solve(ant, &mesh, freq_mhz)?.z_in)
@@ -1203,9 +1203,9 @@ pub fn calculate_tracked(ant: &Antenna, prog: &Progress) -> Result<FullResult, S
     let ant = resolved.as_ref().unwrap_or(ant);
     prog.check()?;
     let mut r = calculate_with(ant, prog)?;
-    let near = crate::wm::near_surface(ant);
+    let near = crate::gk::near_surface(ant);
     if !near.is_empty() {
-        r.warnings.push(crate::wm::near_surface_note(&near, ant));
+        r.warnings.push(crate::gk::near_surface_note(&near, ant));
     }
     // gain is relative to the input power: when hardly any gets in (an open feed), it
     // and the pattern's average are noise
@@ -1249,7 +1249,7 @@ fn calculate_with(ant: &Antenna, prog: &Progress) -> Result<FullResult, String> 
     check_slope(ant)?;
     match ant.engine {
         Engine::Nec2 | Engine::External => return crate::nec::calculate(ant, prog),
-        Engine::Wiremom => return crate::wm::calculate(ant, prog),
+        Engine::Galerkin => return crate::gk::calculate(ant, prog),
         Engine::Mininec => {}
     }
     let (mut res, mesh, sol, rad) = quick(ant, ant.freq_mhz, ant.freq_mhz, true)?;
@@ -1356,10 +1356,10 @@ pub fn sweep_tracked(ant: &Antenna, f0: f64, f1: f64, steps: usize, with_gain: b
     let t = Instant::now();
     let steps = steps.max(2);
     let seg_f = f1.max(f0).max(ant.freq_mhz);
-    if ant.engine == Engine::Wiremom {
+    if ant.engine == Engine::Galerkin {
         prog.stage("Preparing the ground tables", 0);
         let freqs: Vec<f64> = (0..steps).map(|i| f0 + (f1 - f0) * i as f64 / (steps - 1) as f64).collect();
-        crate::wm::prepare_sweep(ant, &freqs, seg_f);
+        crate::gk::prepare_sweep(ant, &freqs, seg_f);
     }
     prog.stage("Calculating frequencies", steps);
     let pts: Result<Vec<SweepPoint>, String> = (0..steps)
@@ -1528,7 +1528,7 @@ mod current_source_tests {
 
     #[test]
     fn current_sources_drive_the_given_currents() {
-        let mut engines = vec![Engine::Wiremom, Engine::Mininec];
+        let mut engines = vec![Engine::Galerkin, Engine::Mininec];
         if crate::nec::available() {
             engines.push(Engine::Nec2);
         }
@@ -1556,7 +1556,7 @@ mod current_source_tests {
 
     #[test]
     fn current_and_voltage_sources_together() {
-        let mut a = pair(Engine::Wiremom);
+        let mut a = pair(Engine::Galerkin);
         a.sources[0].current = false;
         a.sources[0].volts = 2.0;
         let v = resolve_current_sources(&a, a.freq_mhz, a.freq_mhz).unwrap().unwrap();
@@ -1585,7 +1585,7 @@ mod power_tests {
     #[test]
     fn free_space_budget_adds_up() {
         // a copper dipole: about 1.1 % lost in the wire (NEC-2 and NEC-5 agree)
-        let mut engines = vec![Engine::Wiremom, Engine::Mininec];
+        let mut engines = vec![Engine::Galerkin, Engine::Mininec];
         if crate::nec::available() {
             engines.push(Engine::Nec2);
         }
@@ -1601,7 +1601,7 @@ mod power_tests {
 
     #[test]
     fn loads_show_in_the_budget() {
-        let p = budget(0, Engine::Wiremom, |a| {
+        let p = budget(0, Engine::Galerkin, |a| {
             a.loads.push(Load { wire: 0, pos: 0.25, kind: LoadKind::Rx { r: 20.0, x: 0.0 } });
         });
         let loads = p.losses.iter().find(|l| l.0 == "Loads").unwrap().1;
@@ -1612,7 +1612,7 @@ mod power_tests {
     #[test]
     fn real_ground_loss_agrees_between_engines() {
         // the 3-element Yagi over average ground: about a fifth goes into the ground
-        let w = budget(2, Engine::Wiremom, |_| {});
+        let w = budget(2, Engine::Galerkin, |_| {});
         let g = w.ground.unwrap();
         // NEC efficiency leaves the ground out: only the aluminium's loss is taken off
         assert!((w.nec_efficiency() - (1.0 - w.losses[0].1)).abs() < 1e-12 && w.nec_efficiency() > 0.99, "{}", w.line());
@@ -1621,14 +1621,14 @@ mod power_tests {
         assert!(m.reflection_only, "MININEC finds the currents over perfect ground");
         if crate::nec::available() {
             let n = budget(2, Engine::Nec2, |_| {});
-            assert!((n.ground.unwrap() - g).abs() < 0.02, "wiremom {} / NEC-2 {}", w.line(), n.line());
+            assert!((n.ground.unwrap() - g).abs() < 0.02, "Galerkin {} / NEC-2 {}", w.line(), n.line());
         }
     }
 
     #[test]
     fn grounded_vertical_over_real_ground_is_reflection_only() {
-        // wiremom finds the currents over perfect ground when wires end on real ground
-        let p = budget(3, Engine::Wiremom, |a| a.ground.kind = GroundKind::Real);
+        // Galerkin finds the currents over perfect ground when wires end on real ground
+        let p = budget(3, Engine::Galerkin, |a| a.ground.kind = GroundKind::Real);
         assert!(p.reflection_only && p.ground.is_some(), "{}", p.line());
     }
 }
@@ -1666,20 +1666,20 @@ mod beamwidth_tests {
     fn dipole_and_yagi() {
         // a free-space dipole passes the average gain test
         let mut a = Antenna::example(0);
-        a.engine = Engine::Wiremom;
+        a.engine = Engine::Galerkin;
         let c = calculate(&a).unwrap();
         assert!(c.warnings.iter().all(|w| !w.starts_with("Average gain test")), "{:?}", c.warnings);
         // a quarter-wave vertical over perfect ground: the lobe sits on the horizon, which
         // is its lower edge
         let mut a = Antenna::example(3);
-        a.engine = Engine::Wiremom;
+        a.engine = Engine::Galerkin;
         let c = calculate(&a).unwrap();
         assert_eq!(c.patterns.az_beamwidth(), None);
         let el = c.patterns.el_beamwidth().unwrap();
         assert!(el > 30.0 && el < 60.0, "{el}");
         // 3-element Yagi over ground: a forward lobe narrower than the dipole's
         let mut a = Antenna::example(2);
-        a.engine = Engine::Wiremom;
+        a.engine = Engine::Galerkin;
         let c = calculate(&a).unwrap();
         let az = c.patterns.az_beamwidth().unwrap();
         assert!(az > 40.0 && az < 75.0, "{az}");

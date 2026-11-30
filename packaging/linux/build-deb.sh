@@ -38,7 +38,7 @@ Depends: libc6 (>= $GLIBC), libgl1, libegl1, libxkbcommon0, libx11-6, libxcursor
 Recommends: libxkbcommon-x11-0, libwayland-client0, libvulkan1, xdg-desktop-portal
 Maintainer: wireant <https://github.com/tanganyika/wireant/issues>
 Homepage: https://github.com/tanganyika/wireant
-Description: Model wire antennas (MININEC, wiremom and NEC-2 engines)
+Description: Model wire antennas (MININEC, Galerkin and NEC-2 engines)
  Desktop program for modelling wire antennas: impedance, SWR, gain and
  radiation patterns, frequency sweeps and an optimizer. Reads and writes
  MMANA (.maa), NEC (.nec) and EZNEC (.ez) files.

@@ -4,8 +4,10 @@ The engine is the method used to calculate the antenna. Choose it under **Calcul
 or set the start-up engine in **File → Preferences**. All engines give the same results for a
 simple antenna in free space. They differ over real ground and in what they can model.
 
-- **wiremom** (the default): the built-in solver. It handles real ground fully, wires in the ground,
-  transmission lines with loss, and plates. It runs on all processor cores.
+- **Galerkin** (the default): the built-in solver. It handles real ground fully, wires in the ground,
+  transmission lines with loss, and plates. It runs on all processor cores. It is named after its
+  method: the currents are tested the Galerkin way, with the same triangle shapes they are built
+  from. Up to version 0.12.3 it was called wiremom.
 - **MININEC**: the method MMANA uses. Real ground only affects the pattern. The currents and
   impedance are worked out over perfect ground. Use it to compare with MMANA.
 - **NEC-2**: the standard NEC-2 program, built in. It is the reference to compare with EZNEC,
@@ -17,12 +19,12 @@ simple antenna in free space. They differ over real ground and in what they can 
 ## Which to use
 
 - **Free space or perfect ground**: any of them. They agree closely.
-- **Low antennas over real ground**: wiremom or NEC-2. MININEC's impedance can be noticeably off.
-- **Ground-mounted verticals, buried radials, ground rods**: wiremom, or External NEC with NEC-4
+- **Low antennas over real ground**: Galerkin or NEC-2. MININEC's impedance can be noticeably off.
+- **Ground-mounted verticals, buried radials, ground rods**: Galerkin, or External NEC with NEC-4
   or later.
-- **Sloping ground** (a hillside) and **terrain** (hills and ridges around): wiremom only.
-- **Feed lines and stubs with loss**: wiremom.
-- **Plates**: wiremom.
+- **Sloping ground** (a hillside) and **terrain** (hills and ridges around): Galerkin only.
+- **Feed lines and stubs with loss**: Galerkin.
+- **Plates**: Galerkin.
 
 ## External NEC
 
@@ -49,6 +51,6 @@ there (what flows in flows out) and warns if they don't: NEC may not have joined
 then its results can't be trusted.
 
 This has been checked with real NEC-5 on a vertical with 32 buried radials, run both from this
-program and from EZNEC; it agrees with the wiremom engine to within 0.1 percentage point of
+program and from EZNEC; it agrees with the Galerkin engine to within 0.1 percentage point of
 efficiency and 3 Ω of reactance. NEC-4 has not been tried. The last run's files are kept so that a
 failed run can be looked into; Preferences shows where.

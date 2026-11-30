@@ -63,7 +63,7 @@ transmitter side of the match, and **↶ Undo** on the View tab (Ctrl+Z) takes i
 - **Coax sections**: the lines are added from the feed point, joined by short wires, with the
   source on the last one.
 
-L networks and lines need the wiremom or NEC-2 engine. The parts are ideal (no loss).
+L networks and lines need the Galerkin or NEC-2 engine. The parts are ideal (no loss).
 
 ## Stack / bay array
 
@@ -177,7 +177,7 @@ already matched.
 ## Engine comparison report (PDF)
 
 **Tools → Engine comparison report (PDF)…** is there once an external NEC program is set (File →
-Preferences). It calculates the antenna with wiremom and with your NEC program, and writes an A4
+Preferences). It calculates the antenna with Galerkin and with your NEC program, and writes an A4
 report with the two side by side:
 
 - Impedance, SWR, gain, F/B, the direction of the maximum, efficiency and time, with the

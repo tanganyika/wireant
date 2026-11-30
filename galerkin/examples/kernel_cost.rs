@@ -3,7 +3,7 @@
 //!
 //! cargo run --release --example kernel_cost
 use num_complex::Complex64 as C;
-use wiremom::*;
+use galerkin::*;
 
 fn yagi(f: f64, a: f64, nseg: usize) -> Model {
     let lam = C0 / f;

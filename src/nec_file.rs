@@ -198,7 +198,7 @@ struct Extras {
     /// each wire's own segment setting (0 or less = automatic), as the GW cards hold
     /// only the count it gave
     wire_seg: Vec<i32>,
-    /// free wire ends open (tube) rather than flat caps (rod); wiremom only
+    /// free wire ends open (tube) rather than flat caps (rod); Galerkin only
     #[serde(default)]
     open_ends: bool,
     /// exact places of the sources and loads (NEC puts them at segment centres)
@@ -215,7 +215,7 @@ struct Extras {
     /// terrain for the patterns (no NEC card for it)
     #[serde(default)]
     terrain: crate::model::TerrainSpec,
-    /// where wires lying at height 0 on real ground go (wiremom only)
+    /// where wires lying at height 0 on real ground go (Galerkin only)
     #[serde(default)]
     surface_wires: crate::model::SurfaceWires,
 }
@@ -485,7 +485,7 @@ pub fn parse(text: &str, file_name: &str) -> Result<Imported, String> {
             "SM" | "SP" => {
                 let (a, b) = ([num(2)?, num(3)?, num(4)?], [num(5)?, num(6)?, num(7)?]);
                 if card == "SM" {
-                    // 0 divisions = automatic meshing (the wiremom engine picks ~λ/10)
+                    // 0 divisions = automatic meshing (the Galerkin engine picks ~λ/10)
                     pending_plate = Some((a, b, int(0)?.max(0) as usize, int(1)?.max(0) as usize));
                 } else if int(1)? == 1 {
                     pending_plate = Some((a, b, 0, 0));

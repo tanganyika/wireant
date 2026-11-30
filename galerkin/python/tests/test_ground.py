@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from wiremom import C0, Model, Structure
-from wiremom import ground as gnd
-from wiremom.ground import MU0, PRESETS, RealGround, reflected_dyadic
+from galerkin import C0, Model, Structure
+from galerkin import ground as gnd
+from galerkin.ground import MU0, PRESETS, RealGround, reflected_dyadic
 
 F = 14.2e6
 K = 2 * np.pi * F / C0

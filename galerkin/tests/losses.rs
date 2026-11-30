@@ -2,7 +2,7 @@
 //! networks (free space and perfect ground, where nothing else can absorb power).
 
 use num_complex::Complex64 as C;
-use wiremom::{C0, Conductor, Ground, LoadKind, Model, Port, RealGround, Solution, TwoPortKind, Wire};
+use galerkin::{C0, Conductor, Ground, LoadKind, Model, Port, RealGround, Solution, TwoPortKind, Wire};
 
 const F: f64 = 14.2e6;
 const ONE: C = C::new(1.0, 0.0);

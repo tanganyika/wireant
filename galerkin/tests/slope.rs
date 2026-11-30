@@ -4,8 +4,8 @@
 
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
-use wiremom::vec3::*;
-use wiremom::{Ground, Model, RealGround, Slope, Wire};
+use galerkin::vec3::*;
+use galerkin::{Ground, Model, RealGround, Slope, Wire};
 
 const F: f64 = 14.2e6;
 
@@ -132,5 +132,5 @@ fn wire_under_the_slope_is_in_the_ground() {
     assert!(m.solve(F).is_err());
     m.ground = Ground::Real(RealGround::AVERAGE);
     let s = m.solve(F).unwrap();
-    assert!(s.mesh.medium.iter().all(|&md| md == wiremom::mesh::GROUND));
+    assert!(s.mesh.medium.iter().all(|&md| md == galerkin::mesh::GROUND));
 }

@@ -2,7 +2,7 @@
 //! far field, against nec2c's GD card and limiting cases.
 
 use num_complex::Complex64 as C;
-use wiremom::{Boundary, Ground, Model, RealGround, SecondGround, Wire};
+use galerkin::{Boundary, Ground, Model, RealGround, SecondGround, Wire};
 
 const F: f64 = 14.2e6;
 const SEA: RealGround = RealGround { eps_r: 81.0, sigma: 5.0 };

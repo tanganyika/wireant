@@ -4,7 +4,7 @@ import shutil
 import numpy as np
 import pytest
 
-from wiremom import C0, Model, Structure
+from galerkin import C0, Model, Structure
 
 F = 299.792458e6  # wavelength = 1 m
 
@@ -116,7 +116,7 @@ def test_agrees_with_nec2():
     import nec2_compare as nc
 
     for case in nc.cases():
-        zw, gw = nc.wiremom_solve(case)
+        zw, gw = nc.galerkin_solve(case)
         zn, gn = nc.nec2c_solve(case)
         # resistance and gain are tightly comparable; reactance differs by the feed
         # gap model (node vs. segment), worst for the near-cancelling loaded case

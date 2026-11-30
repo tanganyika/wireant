@@ -65,7 +65,7 @@ PackageName: wireant
 PackageUrl: https://github.com/tanganyika/wireant
 License: GPL-3.0-or-later
 LicenseUrl: https://github.com/tanganyika/wireant/blob/main/LICENSE
-ShortDescription: Wire antenna modelling with MININEC, wiremom and NEC-2 engines
+ShortDescription: Wire antenna modelling with MININEC, Galerkin and NEC-2 engines
 Description: |-
   wireant models wire antennas by the method of moments: impedance, SWR, gain and patterns,
   frequency sweeps, an optimizer, matching networks, stacked arrays, a great circle map and

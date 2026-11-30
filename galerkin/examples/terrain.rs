@@ -1,7 +1,7 @@
 //! Terrain far field: checks against level ground, the slope model and the
 //! second ground's cliff, and a few classic sites.
 use num_complex::Complex64 as C;
-use wiremom::{Boundary, Ground, Model, Profile, RealGround, SecondGround, Slope, Terrain, Wire};
+use galerkin::{Boundary, Ground, Model, Profile, RealGround, SecondGround, Slope, Terrain, Wire};
 
 const F: f64 = 14.2e6;
 

@@ -337,7 +337,7 @@ mod tests {
     /// The example dipole (14 MHz), lossless, and its feed impedance.
     fn dipole(len_factor: f64) -> (Antenna, C) {
         let mut a = Antenna::example(0);
-        a.engine = Engine::Wiremom;
+        a.engine = Engine::Galerkin;
         a.material = Material::Lossless;
         let w = &mut a.wires[0];
         for p in [&mut w.p1, &mut w.p2] {
@@ -391,7 +391,7 @@ mod tests {
         // the file's frequency
         let bare: String = text.lines().filter(|l| !l.starts_with("CM wireant parts")).map(|l| format!("{l}\n")).collect();
         let mut c = crate::nec_file::parse(&bare, "t").unwrap().ant;
-        c.engine = Engine::Wiremom;
+        c.engine = Engine::Galerkin;
         let (swr, zc) = swr_after(&c);
         assert!(swr < 1.05, "SWR {swr}, Z {zc}");
     }

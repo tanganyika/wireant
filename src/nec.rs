@@ -21,7 +21,7 @@ pub fn engine_available(e: Engine) -> bool {
     match e {
         Engine::Nec2 => available(),
         Engine::External => crate::settings::get().external_ready(),
-        Engine::Mininec | Engine::Wiremom => true,
+        Engine::Mininec | Engine::Galerkin => true,
     }
 }
 
@@ -282,7 +282,7 @@ fn run_deck(ant: &Antenna, lay: &Layout, freq_mhz: f64, rps: &[String]) -> Resul
 fn deck(ant: &Antenna, lay: &Layout, freq_mhz: f64, rps: &[String]) -> Result<String, String> {
     if !ant.plates.is_empty() {
         // NEC patches only model closed surfaces (MFIE)
-        return Err("Plates need the wiremom engine: NEC's patches only model closed surfaces, not thin plates.".into());
+        return Err("Plates need the Galerkin engine: NEC's patches only model closed surfaces, not thin plates.".into());
     }
     if lay.pieces.is_empty() {
         return Err("There are no wires.".into());
@@ -298,7 +298,7 @@ fn deck(ant: &Antenna, lay: &Layout, freq_mhz: f64, rps: &[String]) -> Result<St
     for p in &lay.pieces {
         if buried && p.a[2].abs() <= 1e-6 && p.b[2].abs() <= 1e-6 {
             return Err(format!(
-                "Wire {} lies in the ground surface, which NEC can't model. Put it a little into the soil (Z = -0.01 m, say) and join it to the rest with a short wire, or use the wiremom engine, which does this itself.",
+                "Wire {} lies in the ground surface, which NEC can't model. Put it a little into the soil (Z = -0.01 m, say) and join it to the rest with a short wire, or use the Galerkin engine, which does this itself.",
                 p.wire + 1
             ));
         }
@@ -781,7 +781,7 @@ fn result(ant: &Antenna, freq_mhz: f64, lay: &Layout, rep: &Report, need_far: bo
 
 /// NEC-2 cannot model current flowing from a wire into lossy ground: its impedance is
 /// meaningless then (259 − j232 Ω for a quarter-wave vertical on average ground).
-pub const NEC2_GROUND_CONNECTED: &str = "Wires connect to the real ground: NEC-2 cannot model a connection into lossy ground, so its impedance and gain are not reliable. Use perfect ground, raise the wires above the ground, or use the MININEC or wiremom engine.";
+pub const NEC2_GROUND_CONNECTED: &str = "Wires connect to the real ground: NEC-2 cannot model a connection into lossy ground, so its impedance and gain are not reliable. Use perfect ground, raise the wires above the ground, or use the MININEC or Galerkin engine.";
 
 /// Impedance (and, with `need_far`, gain and F/B from a 3° grid) at one frequency.
 pub fn quick(ant: &Antenna, freq_mhz: f64, seg_freq_mhz: f64, need_far: bool) -> Result<CalcResult, String> {
@@ -890,25 +890,25 @@ pub fn calculate(ant: &Antenna, prog: &crate::progress::Progress) -> Result<Full
     // then the 3D view shows the deck's own segments
     let mesh = match mom::build_mesh(ant, ant.lambda()) {
         Ok(m) => m,
-        Err(_) if buried_allowed(ant) && crate::wm::has_buried(ant) => deck_mesh(ant, &lay),
+        Err(_) if buried_allowed(ant) && crate::gk::has_buried(ant) => deck_mesh(ant, &lay),
         Err(e) => return Err(e),
     };
     let mut warnings = mesh.warnings.clone();
     if ant.lines.iter().any(|t| t.loss_db > 0.0) {
-        warnings.push("NEC transmission lines (TL cards) are lossless: line loss is ignored by this engine (the wiremom engine includes it).".to_string());
+        warnings.push("NEC transmission lines (TL cards) are lossless: line loss is ignored by this engine (the Galerkin engine includes it).".to_string());
     }
     // NEC-4 and later model wires into lossy ground; NEC-2 can't
-    if ant.engine == Engine::Nec2 && crate::wm::touches_ground(ant) && !crate::wm::has_buried(ant) {
+    if ant.engine == Engine::Nec2 && crate::gk::touches_ground(ant) && !crate::gk::has_buried(ant) {
         warnings.push(NEC2_GROUND_CONNECTED.to_string());
     }
     if ant.engine == Engine::External {
         warnings.push("Calculated by the external NEC program (experimental).".to_string());
-        if buried_allowed(ant) && crate::wm::has_buried(ant) {
+        if buried_allowed(ant) && crate::gk::has_buried(ant) {
             warnings.extend(junction_balance(&lay, &rep.seg_cur_c));
         }
     }
     if second_medium(ant).is_some() && ant.ground.second.fresnel {
-        warnings.push("NEC takes the second ground at each ray's reflection point; the Fresnel-zone transition needs the wiremom or MININEC engine.".to_string());
+        warnings.push("NEC takes the second ground at each ray's reflection point; the Fresnel-zone transition needs the Galerkin or MININEC engine.".to_string());
     }
     let patterns = Patterns {
         az_cut,
@@ -1232,7 +1232,7 @@ mod tests {
     /// Lines and networks address both ends by node for NEC-5: a line from the middle of a
     /// 4-segment feed wire to 30% along a 20-segment dipole is TL 2 2 1 6, and the same
     /// ends carry an NT for a transformer.  (Checked against momwire's NEC-5 reader: the
-    /// same impedance as wiremom's within its convergence.)
+    /// same impedance as Galerkin's within its convergence.)
     #[test]
     fn nec5_lines_end_on_nodes() {
         let mut a = Antenna::default();
@@ -1373,10 +1373,10 @@ mod near_tests {
         let mut nec_ant = ant.clone();
         nec_ant.engine = Engine::Nec2;
         let mut wm_ant = ant.clone();
-        wm_ant.engine = Engine::Wiremom;
+        wm_ant.engine = Engine::Galerkin;
         let mut mn_ant = ant.clone();
         mn_ant.engine = Engine::Mininec;
-        for (label, a) in [("nec2", &nec_ant), ("wiremom", &wm_ant), ("mininec", &mn_ant)] {
+        for (label, a) in [("nec2", &nec_ant), ("galerkin", &wm_ant), ("mininec", &mn_ant)] {
             let c = mom::calculate(a).unwrap();
             // NEC's deck drives 1 V; scale ours to the same input power
             let nec_pin = calculate(&nec_ant, &crate::progress::Progress::default()).unwrap().near.p_in;

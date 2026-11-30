@@ -1,11 +1,11 @@
 //! Wires near, on and in lossy ground against independent references
 //! (`python/tools/near_ground_reference.py`): derived afresh from the
-//! transmission-line analogy of the half-space, not from wiremom's Sommerfeld code.
+//! transmission-line analogy of the half-space, not from galerkin's Sommerfeld code.
 
 use num_complex::Complex64 as C;
 use std::f64::consts::PI;
-use wiremom::sommerfeld::transmitted_dyadic;
-use wiremom::{C0, Ground, Model, RealGround, Wire};
+use galerkin::sommerfeld::transmitted_dyadic;
+use galerkin::{C0, Ground, Model, RealGround, Wire};
 
 /// Propagation constant from currents sampled `dx` apart away from sources and
 /// ends: any mix of exp(-j beta x) and exp(+j beta x) has I(n+1) + I(n-1) =

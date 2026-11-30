@@ -18,7 +18,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from wiremom import Model, Structure  # noqa: E402
+from galerkin import Model, Structure  # noqa: E402
 
 FT = 0.3048
 H = 10.0  # height, m

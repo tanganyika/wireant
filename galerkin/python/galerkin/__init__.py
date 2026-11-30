@@ -1,4 +1,4 @@
-"""wiremom: an open-source thin-wire method-of-moments antenna solver (MPIE formulation)."""
+"""galerkin: an open-source thin-wire method-of-moments antenna solver (MPIE formulation)."""
 
 from .geometry import Structure
 from .solver import C0, Model, Solution

@@ -1,4 +1,4 @@
-# wiremom
+# galerkin
 
 An open-source thin-wire **method-of-moments** antenna solver in Rust. It uses
 the **mixed-potential integral equation (MPIE)**, the formulation NEC-5 moved to,
@@ -10,8 +10,8 @@ Everything is pure Rust: `num-complex`, `rayon`, and `complex-bessel` (a Rust
 port of Amos' complex Bessel functions). Matrix fill, LU, Sommerfeld tables and
 frequency sweeps run on all cores.
 
-It is the engine behind the *wiremom* option in
-[wireant](../wireant).
+It is wireant's **Galerkin** engine, and lives in wireant's repository under
+`galerkin/` (it was developed separately as *wiremom* until wireant 0.12.3).
 
 ## Features
 
@@ -40,7 +40,7 @@ It is the engine behind the *wiremom* option in
 
 ```rust
 use num_complex::Complex64 as C;
-use wiremom::{C0, Conductor, Ground, LoadKind, Model, RealGround, Surface, Wire};
+use galerkin::{C0, Conductor, Ground, LoadKind, Model, RealGround, Surface, Wire};
 
 let f = 14.2e6;
 let lam = C0 / f;
@@ -61,14 +61,14 @@ m.surfaces.push(Surface::plate([-0.5, -0.5, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.
 m.add_source(0, 0, C::new(1.0, 0.0));
 
 // a feed line: source on a short "feed wire" (wire 1), 0.3 λ of 75 Ω line to the dipole
-use wiremom::{Port, TwoPortKind};
+use galerkin::{Port, TwoPortKind};
 let mut m = Model::new(vec![
     Wire::new([0.0, -0.24 * lam, 10.0], [0.0, 0.24 * lam, 10.0], 0.001, 40),
     Wire::new([0.0, 0.0, 30.0], [0.0, 0.0, 30.05], 0.001, 2),
 ], Ground::Free);
 m.add_source(1, 1, C::new(1.0, 0.0));
 m.add_network(Port { wire: 1, node: 1 }, Port { wire: 0, node: 20 }, TwoPortKind::line(75.0, Some(0.3 * lam)));
-# Ok::<(), wiremom::Error>(())
+# Ok::<(), galerkin::Error>(())
 ```
 
 Wires and nodes are 0-based. Node `0` is a wire's start and node `nseg` its end.
@@ -151,7 +151,7 @@ this wire and the junction.
    the ground under the antenna. Medium 2 lies beyond a straight line (any
    bearing) or outside a circle, optionally lower by a drop (a cliff). NEC-2
    takes the medium at each ray's specular point, which makes the pattern jump
-   where that point crosses the shore. By default wiremom shares the reflection
+   where that point crosses the shore. By default galerkin shares the reflection
    between the media with the physical-optics integral across the edge (a
    complex Fresnel integral of the edge's distance from the specular point in
    Fresnel-zone units), per current element. This gives a smooth transition
@@ -169,7 +169,7 @@ this wire and the junction.
    below the horizon; it is zero below the sloping surface.
 
    ```rust
-   use wiremom::Slope;
+   use galerkin::Slope;
    // 10° slope falling toward +x; wires stay as built, masts vertical
    m.slope = Some(Slope::new(10f64.to_radians(), 0.0));
    ```
@@ -192,7 +192,7 @@ this wire and the junction.
    diffraction twice). A level profile is exactly level ground.
 
    ```rust
-   use wiremom::{Profile, Terrain};
+   use galerkin::{Profile, Terrain};
    // toward +x: level for 50 m, then down 100 m over the next 950 m (a hilltop);
    // toward -x: a 30 m ridge 300 m away; blended in between
    m.terrain = Some(Terrain { profiles: vec![

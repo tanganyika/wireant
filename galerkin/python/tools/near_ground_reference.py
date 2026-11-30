@@ -1,6 +1,6 @@
 """Independent references for wires near, on and in lossy ground (tests/near_ground.rs).
 
-Neither uses wiremom's Sommerfeld code: both are derived afresh from the
+Neither uses galerkin's Sommerfeld code: both are derived afresh from the
 transmission-line analogy of a layered half-space (TE and TM parts of each plane
 wave, voltage = transverse E), with mpmath quadrature.
 
@@ -8,7 +8,7 @@ wave, voltage = transverse E), with mpmath quadrature.
         guided mode of an infinite thin PEC wire (radius 1 mm) parallel to average
         ground at 14.15 MHz, at height z0 (> 0) or depth -z0 (< 0): the root of
         E_x(beta) = 0 on the wire, with the reflected field a k_y integral
-        (2-D spectral form, unlike wiremom's 3-D Bessel one)
+        (2-D spectral form, unlike galerkin's 3-D Bessel one)
 
     python3 near_ground_reference.py trans 0.5,1.0,0.1 3.0,0.5,0.1 ...
         field in the ground (depth d) of a unit current element in the air (height
