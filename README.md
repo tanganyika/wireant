@@ -278,8 +278,288 @@ currents balance there and warns if they don't (NEC may not have joined the wire
 its results can't then be trusted). It is still **experimental**: checked with real
 NEC-5 on a 20 m vertical over 32 buried radials, run both from wireant and from EZNEC,
 which agree with Galerkin (30.6% and 33.7% efficiency for 5 m and 8 m radials, against
-NEC-5's 30.65% and 33.78%), but not with NEC-4. The last run's input, output and
+NEC-5's 30.65% and 33.78%). The last run's input, output and
 messages are kept (Preferences shows where) so that a run that fails can be looked at.
+
+## The Galerkin engine
+
+The Galerkin engine is wireant's own thin-wire method-of-moments solver, in
+[`galerkin/`](galerkin/README.md). It uses the **mixed-potential integral equation
+(MPIE)**, the formulation NEC-5 moved to, with triangle basis functions and
+**Galerkin testing** (each current shape is tested with the same shape), which is
+where its name comes from. It was written from the published literature, not from NEC
+source code, and was developed as a separate project, *wiremom*, up to wireant 0.12.3.
+It is pure Rust (`num-complex`, `rayon`, and `complex-bessel`, a Rust port of Amos'
+complex Bessel functions). The matrix fill, LU, Sommerfeld tables and frequency sweeps
+run on all cores.
+
+What the engine itself can do, beyond what the [Features](#features) list says:
+
+- **Thick wires:** an exact tube kernel, so segments can be as short as half a radius;
+  stepped radii join correctly. Free wire ends get flat end caps, as on a solid rod;
+  pipe materials, or choosing open under **Wire ends**, leave them open as NEC does.
+- **Segmentation:** equal or arbitrary segment lengths per wire, such as MMANA-style
+  tapers.
+- **Sources** with phase at interior nodes, wire joints, junctions and ground
+  connections.
+- **Loads:** series and parallel RLC, fixed impedances, open circuits. Skin-effect loss
+  from the conductivity and permeability, and extra series inductance per metre for
+  insulation.
+- **Transmission lines and two-ports** between gaps, with NEC's TL/NT semantics (Z0,
+  length, velocity factor, loss, crossed, end shunts).
+- **Results:** impedance, VSWR, gain with its θ and φ parts, radiated power,
+  efficiency, current distribution, and current elements for an outside far-field
+  code.
+
+### How it works
+
+1. **Mesh.** Wires are cut into segments, and segment ends that meet become shared
+   nodes. A node shared by *k* wire ends carries *k* − 1 triangle basis functions. On
+   perfect ground, an end at z = 0 gets a half-triangle completed by its image.
+2. **Matrix.** `Z_mn = jωμ ∬ Λm Λn (ŝm·ŝn) G + (1/jωε) ∬ Λm′ Λn′ G`. Segment pairs
+   closer than a few radii use the **tube (exact) kernel**: the current is spread round
+   each wire's surface and G averaged over both circumferences,
+   `R² = d² + a₁² + a₂² − 2a₁a₂ cos φ`. Its static part is a complete elliptic integral
+   whose logarithmic singularity is taken out and integrated analytically; the rest is
+   Gauss–Legendre, split at the singular point and on the radius scale. Pairs farther
+   apart use the reduced kernel `R² = d² + a₁² + a₂²`, which matches the tube kernel's
+   1/R expansion to O(a⁴/d⁴). The tube kernel stays accurate with segments down to half
+   a radius, where the thin-wire reduced kernel (current on the axis, `R² = d² + a²`)
+   breaks down. Wires of different radius meet correctly (checked against a stepped
+   tube). With end caps, a basis function carries the current onto the end disk, whose
+   charge balances the last segment's. A thick element is then electrically longer, and
+   its resonance no longer drifts with the segment length, as an open end with zero
+   current does (it converges slowly). Insulated wires and ends on the ground or on
+   plates are left open.
+3. **Ground.** Images handle perfect ground. Over real ground, the reflected field is a
+   Sommerfeld integral over TE and TM Fresnel-reflected plane waves
+   ([galerkin/src/sommerfeld.rs](galerkin/src/sommerfeld.rs)). As in NEC-2, the
+   near-singular image `Γ0 = (ε−1)/(ε+1)` is handled analytically and the remainder is
+   tabulated per frequency and spline-interpolated. Tables are normalised in kR, so a
+   sweep shares one table per frequency bucket, blended between neighbouring
+   frequencies.
+
+   **Wires in the ground** are handled the same way, from the other side of the
+   surface. A wire that crosses z = 0 gets a node on the surface (uniform wires are
+   re-cut evenly on each side), and every segment lies in one medium. The kernel
+   depends on the media of each pair of segments:
+
+   | Pair | Kernel |
+   |---|---|
+   | air–air | free space + Γ0 image + tabulated remainder (as above) |
+   | ground–ground | free space with the ground's complex wavenumber k√ε and permittivity, a −Γ0 image, and a remainder table built from inside the ground |
+   | air–ground | the field transmitted through the surface. Its quasi-static part (the free field with the charge term scaled by 2/(1+ε)) is integrated analytically; the remainder is interpolated from a 3-D table over distance, source height and observer depth. Each table row shares one set of Bessel evaluations across all heights and depths |
+
+   Buried currents radiate into the air through the Fresnel transmission coefficients,
+   found by reciprocity. A wire that stops on the surface from above, with nothing
+   continuing below, carries no current into the ground: a point contact has a very
+   high spreading resistance, which is why real installations use rods or radials.
+4. **Plates.** Plates are meshed into triangles. Each interior edge carries an RWG
+   function, and edges shared by more than two triangles (plates meeting at a seam) get
+   one per extra triangle. The 1/R part of the Green's function over a source triangle
+   is integrated analytically (Wilton–Graglia potential formulas), the smooth rest with
+   a 7-point rule. The same formulas couple wires to plates. wireant puts a mesh line
+   through every point where a wire ends on a plate. There the wire gets a **junction**
+   function: its wire half carries the current to the vertex, and on the triangles
+   round the vertex it continues as `(r−v)/(Θ|r−v|²)·(1 − ((r−v)·n)²/h²)`, exactly 1 A
+   leaving the vertex, no normal current on any edge, bounded divergence. Its 1/|r−v|
+   singularity is resolved with subtriangles graded geometrically toward the vertex.
+   Images and the Sommerfeld remainder treat plates like wires.
+5. **Networks.** Transmission lines, transformers and other two-ports join gaps, as in
+   NEC. The wire structure is solved once per port, for a unit voltage there, which
+   gives its admittance seen from the ports. The networks' admittances are added, and
+   the small port system is solved with the source voltages fixed. A source on a port
+   drives the line and the wire in parallel, and a 0 V source is a short (for stubs).
+6. **Solve and far field.** Z I = V by parallel LU, then the far field is integrated
+   over the currents, adding the image weighted by the Fresnel coefficients over real
+   ground.
+7. **Second ground.** As NEC-2's GD card, it changes only the reflection in the far
+   field; the currents are solved over the ground under the antenna. NEC-2 takes the
+   ground at each ray's reflection point, which makes the pattern jump where that point
+   crosses the shore. By default the Galerkin engine shares the reflection between the
+   grounds by the physical-optics integral across the edge (a complex Fresnel integral
+   of the edge's distance from the reflection point, in Fresnel-zone units), for each
+   current element. This gives a smooth change while the shore is inside the first
+   Fresnel zone, and NEC-2's switch far from it. Low rays from low antennas have zones
+   hundreds of metres long, so a shore well beyond the reflection point still matters.
+   The "reflection point" option gives NEC-2's behaviour.
+8. **Sloping ground** ([galerkin/src/slope.rs](galerkin/src/slope.rs)). A tilted
+   half-space is a flat one in turned coordinates, so the antenna is rotated into the
+   ground's frame, solved there exactly as above (images, Sommerfeld tables, buried
+   wires), and the results are turned back. Downhill the pattern reaches below the
+   horizon; it is zero below the sloping surface. `cargo run --release -p galerkin
+   --example hillside` shows a 20 m dipole's pattern as the slope grows: the whole
+   pattern tilts with the ground.
+9. **Terrain** ([galerkin/src/terrain.rs](galerkin/src/terrain.rs)). As in HFTA, the
+   ground's height along each bearing (a profile of straight facets) shapes the far
+   field; the currents still see the ground under the antenna. Toward each bearing the
+   terrain is taken as two-dimensional. Every facet reflects with its own image and
+   Fresnel coefficients at the ray's grazing angle to it, weighted by the
+   physical-optics integral over its lit part: a Fresnel integral at the exact path
+   difference, with the end-point amplitude, spreading and obliquity of a point source
+   over the facet. Where two facets meet, their edge terms cancel as on a continuous
+   surface, so a gently curving profile gives a smooth pattern. Ridges in front cut the
+   direct ray and, seen from the image, the reflected rays as knife edges: the exact
+   Fresnel factor where a ridge blocks the ray, and ITU-R P.526's smooth loss where it
+   only comes close (the exact factor's ripple there would count the ridge's
+   diffraction twice). A level profile is exactly level ground. `cargo run --release -p
+   galerkin --example terrain` compares it with level ground, the slope and the second
+   ground's cliff, and shows a hill, a hilltop and a valley.
+
+### Validation
+
+`cargo test --release` runs these checks on the engine, besides wireant's own:
+
+- **Reference values** (`galerkin/tests/data/reference.json`), frozen from the engine's
+  original [Python prototype](galerkin/python/README.md) and from nec2c: 12 antennas in
+  free space, on perfect ground and over four soils. The engine matches the prototype
+  to 1e-13 (free space, perfect ground) and 1e-5 (real ground), and nec2c within 1–3% in
+  impedance and 0.01–0.24 dB in gain.
+- **Sommerfeld integrals** at 49 points over 7 soil and water types, matching the
+  prototype to 1e-9. With perfect-conductor coefficients they also reproduce the
+  closed-form image field.
+- **Wires near and in the ground.** nec2c can't model buried wires, so these checks are
+  independent derivations, exact limits and classic results:
+  - the guided wave along a long wire parallel to average ground, from 0.1 m up to
+    0.1 m down and 2 mm (two radii) either side of the surface, matches the modal
+    equation of an infinite wire, solved separately in a 2-D spectral form
+    (`galerkin/python/tools/near_ground_reference.py`): within 1.2% in the complex
+    propagation constant, also with segments 250 times the wire's height;
+  - the field transmitted into the ground matches an independent derivation from the
+    Fresnel coefficients to 1e-5 (all five components), and so do the reflected fields
+    on both sides;
+  - a current through the surface: the matrix entries of a vertical rod through the
+    ground match an E-field Galerkin calculation with those fields, and the rod's
+    crossing basis has only radiation resistance over a lossless dielectric ground (it
+    used to have −11 Ω at ε = 13, from closed-form potentials that jump at the surface;
+    a short vertical over shallow radials then had a negative input resistance);
+  - a cross-section of the wire (`galerkin/python/tools/xsec`): its near field, moved
+    from 3 mm above to 3 mm below the surface and put into the model of a 20 m vertical
+    with 16 radials, gives what the model with buried radials gives (25.8% efficiency);
+  - with a transparent "ground" (ε = 1, σ = 0), buried, surface-crossing and coupled
+    wires reproduce free space exactly;
+  - the transmitted field matches the free field through a transparent ground, and its
+    quasi-static part matches its closed form;
+  - the reflection seen from inside the ground, with perfect-conductor coefficients,
+    reproduces the image field with the complex ground wavenumber;
+  - two 2 m ground rods at 10 kHz: 88.5 Ω, against 89.8 Ω from Dwight's formula;
+  - the matrix stays symmetric (1.8e-5) with wires on both sides;
+  - buried radials: more radials raise a vertical's efficiency;
+  - the ground-side and air-to-ground tables match direct Sommerfeld integration (to
+    under 2% and 0.5% point by point, out to grazing angles in sea water), and
+    tabulated couplings change a radial system's impedance by about 1e-6
+    (`--example crosscheck`);
+  - a quarter-wave vertical over 16 radials in sea water gives 39 Ω at 86% efficiency;
+  - over 32 buried radials in average ground, a vertical's efficiency rises steadily
+    with radial length and levels off (23% at 2 m, 31% at 5 m, 34% at 10 m, 14.15 MHz).
+  - Not a test that runs here, but checked once: real NEC-5 on that 32-radial vertical
+    agrees within 0.1 percentage point of efficiency and 3 Ω of reactance (see
+    [Using your own NEC-4 or NEC-5](#using-your-own-nec-4-or-nec-5)).
+- **Plates:**
+  - the analytic triangle integrals match brute force and a closed form;
+  - a lossless dipole or monopole with a plate radiates exactly its input power;
+  - the matrix stays symmetric (to 1e-6) with plates and junctions;
+  - a dipole over a plate agrees with an equivalent wire-grid plate (1% in impedance,
+    0.2 dB in gain);
+  - plate meshes converge (90.55 → 90.27 → 90.22 Ω);
+  - a 2 λ plate approaches the infinite ground plane: within 0.4% in impedance for a
+    dipole, 5% for a monopole fed against it;
+  - a monopole fed against a 1 λ plate converges to 39.9 Ω (wire grids approach this
+    slowly from below).
+- **Transmission lines:** a λ/2 line repeats the antenna's impedance, a λ/4 line
+  inverts it (Z0²/Z), and any length and velocity factor follows the textbook formula
+  (to 1%). Shorted λ/4 and λ/8 stubs match theory. A 1 dB line takes 1 dB of
+  efficiency. A crossed line flips a pair of dipoles from broadside to end-fire.
+  nec2c's `TL` card agrees within 2.3%.
+- **Thick wires:** published and independently computed thick-dipole admittances
+  (Saoudy), `galerkin/tests/thick.rs`.
+- **Physics checks:**
+  - dipole impedance and 2.15 dBi gain;
+  - convergence with segmentation; tapered against uniform segmentation;
+  - matrix symmetry;
+  - monopole = ½ dipole, +3 dB;
+  - skin-effect and steel loss against analytic values, insulation inductance;
+  - loads and traps;
+  - sources at wire joints; phased sources;
+  - real-ground limits: the perfect-conductor limit, the null at the horizon,
+    efficiency below 1;
+  - sweep table sharing; current elements against the built-in far field;
+  - second ground: NEC-2 mode matches nec2c's linear cliff (GD card, with and without
+    a 5 m drop, horizontal and vertical dipoles) within 0.1 dB away from the
+    transition angles; a distant boundary changes nothing; radius 0 gives the second
+    ground everywhere; the Fresnel transition is continuous and matches NEC-2 far from
+    the shore;
+  - sloping ground: a tilted perfect ground matches the dipole and its explicit mirror
+    image in free space (impedance to 1e-6, gain and both polarisations in every
+    direction above the slope, nothing below it, efficiency 1); a tilted real ground
+    matches the antenna turned by hand over level ground (to 1e-9); slope 0 is level
+    ground;
+  - terrain: a level profile is exactly level ground (also with buried radials and
+    over perfect ground); a long sloping profile matches the slope model (0.05 dB,
+    above the slope); a cliff profile agrees with the second ground's cliff within
+    1.2 dB above 4° (horizontal dipole) and 1.5 dB above 6° (vertical); a profile
+    curving 0.1° more every 50 m gives a pattern as smooth as a single bend's; a
+    reflection under a distant ridge is the image's knife-edge factor (the two-ray
+    model); a high ridge cuts the low angles toward it by 13 to 18 dB and a hilltop
+    raises them by 10 to 20 dB.
+
+No Python is needed to build, run or test. The prototype in `galerkin/python/` is a
+frozen reference: `galerkin/python/tools/make_reference.py` regenerates the JSON if the
+reference cases ever need to change.
+
+### Speed
+
+`cargo run --release -p galerkin --example bench` times a 3-element Yagi (70 segments)
+in the engine alone. On 12 threads:
+
+| | Solve | Pattern (5,000 directions) | 24-point sweep |
+|---|---|---|---|
+| Free space | 1.3 ms | 14 ms | 9 ms |
+| 15 m over average ground | 23 ms | 30 ms | 106 ms |
+
+A vertical with a ground rod and 8 buried radials (about 120 segments) solves in 70 ms;
+with the air-to-ground couplings integrated directly it took 750 ms. What keeps it fast:
+
+- **Adaptive quadrature:** distant segment pairs get fewer Gauss points. The singular
+  part is analytic anyway; this changes impedances by about 1e-9.
+- **Far-field samples sized to the segments:** 2 per segment under about λ/8, more for
+  longer ones.
+- **Ground tables limited to the geometry:** they cover only the distances and angles
+  the antenna produces.
+- **Blocked LU:** panels of 64 columns, with the trailing update in cache-sized tiles
+  (as LAPACK's getrf), about 37 GFLOP/s on 6 cores: 1,350 unknowns factor in 0.17 s
+  (0.71 s unblocked), 2,000 in 0.47 s (`--example lubench`).
+- **Reciprocity:** distant segment pairs are integrated once and transposed; near
+  pairs, where the quadrature isn't exactly symmetric, both ways.
+- **Fewer points for the ground remainder between distant segments:** 2 per segment
+  instead of 6 beyond about three segment lengths (the remainder is smooth on the scale
+  of the distance). This halves the fill for large models over ground, with no change
+  in the fourth decimal of impedance.
+- **Tabulated air-to-ground couplings** for buried wires: one table row per horizontal
+  distance, with its Bessel functions shared across all heights and depths.
+- **Blended tables in sweeps:** a sweep builds tables at frequency buckets 4% apart and
+  blends the two round each frequency (error under about 5e-5). A single calculation
+  builds one exact table.
+
+`--example accuracy` compares the fast settings with full quadrature, and
+`--example reuse` the blended tables with exact ones.
+
+### References
+
+- R. F. Harrington, *Field Computation by Moment Methods* (1968).
+- D. R. Wilton, C. M. Butler, IEEE Trans. AP-24, 1976 (thin-wire integral equations).
+- D. R. Wilton, N. J. Champagne, IEEE Trans. AP-54, 2006 (evaluating the exact
+  thin-wire kernel).
+- S. A. S. Saoudy, *Input admittance of linear antennas with wide feed gaps*, PhD
+  thesis, University of Manitoba, 1987, App. B (thick-dipole admittance tables used in
+  the tests).
+- S. M. Rao, D. R. Wilton, A. W. Glisson, IEEE Trans. AP-30, 1982 (RWG, for plates).
+- K. A. Michalski, J. R. Mosig, IEEE Trans. AP-45, 1997 (layered-media Green's
+  functions).
+- G. J. Burke, E. K. Miller, IEEE Trans. AP-32, 1984 (Sommerfeld treatment in NEC).
+- W. C. Chew, *Waves and Fields in Inhomogeneous Media* (1990), ch. 2.
+- D. E. Amos, ACM TOMS 12, 1986 (complex Bessel functions).
+- ITU-R P.526 (diffraction), used for ridges in the terrain.
 
 ## Known limitations
 
@@ -299,7 +579,9 @@ These are the weaker spots, with how far they have been checked.
   average ground. The engine is checked against exact limits, a classic
   ground-rod formula (Dwight, within 1.5%) and independent derivations of the
   wave along wires just above and below the surface (within about 1%) and of the
-  field passing into the soil, not yet against measurements or NEC-4/5.
+  field passing into the soil. One whole antenna has been compared with real NEC-5
+  (a vertical over 32 buried radials: within 0.1 percentage point of efficiency and
+  3 Ω of reactance); none yet with measurements.
 - **Wires lying on real ground** (height 0, such as radials laid on the soil) are
   modelled 1 cm under the surface, in the soil, with the ground's losses, or, if
   you choose (Ground: Wires at height 0), on top of the soil in the air, just
@@ -327,6 +609,18 @@ These are the weaker spots, with how far they have been checked.
     130 ms. Over real ground Galerkin takes 350 ms, NEC-2 210 ms, and MININEC
     130 ms (but MININEC doesn't put real ground into the currents). A single
     calculation is faster with Galerkin than with NEC-2 in every case.
+  - **Large models (Galerkin):** the matrix is dense, so memory grows as N² and
+    the solve as N³. A 1,350-unknown radial system lying in the soil takes about
+    0.9 s per frequency (0.75 s fill, 0.17 s LU). There is no frequency
+    interpolation of the matrix yet, and the tables for buried wires are rebuilt for
+    every frequency of a sweep rather than blended.
+- **Thick wires (Galerkin):** segments can be as short as half a radius. Wires
+  closer than a few radii to each other are still treated as if their surface
+  currents were uniform round the circumference (no proximity effect). The input
+  susceptance of a thick wire grows slowly as the segments at the feed shrink: that is
+  the feed gap's capacitance, real for an infinitesimal gap, not an error.
+- **Line loss** is given in dB per 100 m at the calculation frequency; there's no
+  frequency-dependent loss model or complex characteristic impedance.
 - **Plates:** flat parallelograms only, above the ground (not in it). Large
   plates grow the problem quickly; a 1 m plate at 144 MHz is fine, but meshes of
   thousands of triangles take seconds.
@@ -338,16 +632,23 @@ These are the weaker spots, with how far they have been checked.
   loss near the antenna come from the main ground, so put the station's own
   ground (e.g. the salt marsh it stands on) there. The cliff face doesn't reflect
   or diffract. Circular boundaries smaller than the Fresnel zone are
-  approximate. In NEC-2, a straight boundary at a bearing other than 0° is
+  approximate (taken as their tangent line). In NEC-2, a straight boundary at a bearing other than 0° is
   modelled by turning the antenna, which NEC-2 files can't express: exported
   decks keep the full description in a `CM wireant ground2` line, and NEC-2
   itself reads the GD card as a boundary along +X.
 - **Sloping ground:** Galerkin only, a single endless slope through the origin,
-  and not together with a second ground.
+  and not together with a second ground. It is exact for the currents and for rays
+  reflecting near the antenna, but optimistic for low rays toward a valley, which in
+  reality reflect from terrain far away.
 - **Terrain:** Galerkin only, patterns only (the impedance and efficiency see the
   ground under the antenna), two-dimensional toward each bearing, one ground
   for all of it, and not together with a second ground. Within a few degrees of
-  grazing the results are approximate. Elevation data is the surface, partly
+  grazing the edge treatments are approximate: at a cliff, terrain and the second
+  ground differ by up to 9 dB at 1° (the second ground's quadratic phase underrates
+  the edge there). A ridge can raise the field at the lowest angles by breaking up
+  the ground reflection's cancellation ("obstacle gain"), as it does in reality. The
+  efficiency still uses the ground under the antenna. Each direction costs about
+  0.2 ms with a 40-point profile. Elevation data is the surface, partly
   including trees and buildings, on a grid about 30 m across (it smooths sharp
   peaks: Snowdon comes out about 40 m low). Importing a profile file isn't available
   on Android yet. NEC files keep it

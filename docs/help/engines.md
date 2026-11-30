@@ -52,5 +52,5 @@ then its results can't be trusted.
 
 This has been checked with real NEC-5 on a vertical with 32 buried radials, run both from this
 program and from EZNEC; it agrees with the Galerkin engine to within 0.1 percentage point of
-efficiency and 3 Ω of reactance. NEC-4 has not been tried. The last run's files are kept so that a
+efficiency and 3 Ω of reactance. The last run's files are kept so that a
 failed run can be looked into; Preferences shows where.
