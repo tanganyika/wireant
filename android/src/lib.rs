@@ -30,6 +30,7 @@
 #[path = "../../src/theme.rs"] mod theme;
 #[path = "../../src/num.rs"] mod num;
 #[path = "../../src/dem.rs"] mod dem;
+#[path = "../../src/radials.rs"] mod radials;
 mod files;
 
 use eframe::egui;

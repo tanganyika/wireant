@@ -28,6 +28,7 @@ mod settings;
 mod theme;
 mod num;
 mod dem;
+mod radials;
 
 use std::path::PathBuf;
 

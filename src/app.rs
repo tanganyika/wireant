@@ -206,6 +206,18 @@ pub struct App {
     calc_pending: bool,
     /// Help → Help topics
     help: crate::help::HelpState,
+    /// The ground-plane builder dialog, while open, and what it last added
+    radials: Option<RadialsDialog>,
+    radials_last: Option<crate::radials::RadialSpec>,
+}
+
+/// The "Add radials" dialog's working copy: the optional heights are typed as text,
+/// empty meaning "same as the source" and "no slope".
+struct RadialsDialog {
+    spec: crate::radials::RadialSpec,
+    height: String,
+    slope_to: String,
+    problem: Option<String>,
 }
 
 /// Where new versions are published.
@@ -357,6 +369,8 @@ impl App {
             about_open: false,
             calc_pending: false,
             help: Default::default(),
+            radials: None,
+            radials_last: None,
         };
         if let Some(e) = crate::settings::get().default_engine.filter(|e| crate::nec::engine_available(*e)) {
             app.ant.engine = e;
@@ -1303,6 +1317,7 @@ impl App {
                         self.ant.wires.push(w);
                     }
                 }
+                self.radials_button(ui);
             }, |ui| {
                 let mut delete = None;
                 if narrow(ui.ctx()) {
@@ -2259,6 +2274,7 @@ impl App {
             if ui.add_enabled(!self.busy(), egui::Button::new("▶ Calculate")).clicked() {
                 self.start_calc(ui.ctx());
             }
+            self.radials_button(ui);
             ui.label(RichText::new("● source").color(Color32::from_rgb(220, 30, 30)));
             ui.label(RichText::new("■ load").color(Color32::from_rgb(20, 160, 60)));
         });
@@ -2388,6 +2404,118 @@ impl App {
                     self.status = format!("Added wire {} ({:.3} m)", self.ant.wires.len(), self.ant.wires.last().unwrap().length());
                 }
             }
+        }
+    }
+
+    /// The ground-plane builder's button (View and Geometry tabs).
+    fn radials_button(&mut self, ui: &mut egui::Ui) {
+        if ui.button("⊕ Ground plane").on_hover_text("Add radials under a source").clicked() {
+            self.open_radials();
+        }
+    }
+
+    fn open_radials(&mut self) {
+        if self.ant.sources.is_empty() {
+            self.show_problem("Add a source to the antenna first: the ground plane's radials go under a source.".into());
+            return;
+        }
+        let mut spec = self.radials_last.clone().unwrap_or_else(|| crate::radials::RadialSpec { length: self.ant.lambda() / 4.0, ..Default::default() });
+        if spec.source >= self.ant.sources.len() {
+            spec.source = 0;
+        }
+        let text = |v: Option<f64>| v.map(short).unwrap_or_default();
+        self.radials = Some(RadialsDialog { height: text(spec.height), slope_to: text(spec.slope_to), spec, problem: None });
+    }
+
+    /// The ground-plane builder dialog: radials under a source.
+    fn radials_window(&mut self, ctx: &egui::Context) {
+        let Some(d) = self.radials.as_mut() else { return };
+        let mut open = true;
+        let mut add = false;
+        let mut cancel = false;
+        let dz = crate::radials::height_offset(&self.ant);
+        let mut win = egui::Window::new("Ground plane").id(egui::Id::new("radials_dialog")).open(&mut open).resizable(false).collapsible(false);
+        win = if narrow(ctx) { win.max_width(ctx.content_rect().width() - 24.0).anchor(egui::Align2::CENTER_TOP, Vec2::new(0.0, 8.0)) } else { win.anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO) };
+        win.show(ctx, |ui| {
+            egui::Grid::new("radials_grid").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
+                ui.label("Source");
+                let label = |i: usize, s: &Source| format!("{}: {}", i + 1, pos_label(s.wire, s.pos));
+                let sources = &self.ant.sources;
+                egui::ComboBox::from_id_salt("radials_source").selected_text(sources.get(d.spec.source).map(|s| label(d.spec.source, s)).unwrap_or_default()).show_ui(ui, |ui| {
+                    for (i, s) in sources.iter().enumerate() {
+                        ui.selectable_value(&mut d.spec.source, i, label(i, s));
+                    }
+                });
+                ui.end_row();
+                ui.label("Number");
+                ui.add(crate::num::Num::new(&mut d.spec.count).range(1..=360));
+                ui.end_row();
+                ui.label("Length (m)");
+                ui.add(crate::num::Num::new(&mut d.spec.length).speed(0.01).range(0.001..=1e5).max_decimals(4));
+                ui.end_row();
+                ui.label("Angle (°)");
+                ui.add(crate::num::Num::new(&mut d.spec.arc_deg).range(1.0..=360.0).max_decimals(2))
+                    .on_hover_text("The radials are spread over this angle: 360 = all the way round; less leaves the rest of the circle empty");
+                ui.end_row();
+                ui.label("Starting at (°)");
+                ui.add(crate::num::Num::new(&mut d.spec.start_deg).range(-360.0..=360.0).max_decimals(2))
+                    .on_hover_text("Direction of the first radial: degrees from +X toward +Y");
+                ui.end_row();
+                ui.label("Height (m)");
+                ui.add(egui::TextEdit::singleline(&mut d.height).hint_text("same as source").desired_width(130.0))
+                    .on_hover_text("Height above ground where the radials meet: 0 lies on the ground, negative buries them. A wire joins them to the source.");
+                ui.end_row();
+                ui.label("Sloping to (m)");
+                ui.add(egui::TextEdit::singleline(&mut d.slope_to).hint_text("no slope").desired_width(130.0))
+                    .on_hover_text("Height above ground of the radials' far ends");
+                ui.end_row();
+            });
+            if let Some((p, at_end)) = crate::radials::source_point(&self.ant, d.spec.source) {
+                ui.label(RichText::new(format!("The source is {} m above ground.", short(p[2] + dz))).weak());
+                if !at_end {
+                    ui.label(RichText::new("It is not at a wire end, so the radials won't be joined to it.").weak().color(Color32::from_rgb(235, 140, 0)));
+                }
+            }
+            if let Some(e) = &d.problem {
+                ui.colored_label(Color32::from_rgb(220, 30, 30), e);
+            }
+            ui.horizontal(|ui| {
+                if ui.button("Add radials").clicked() {
+                    add = true;
+                }
+                if ui.button("Cancel").clicked() {
+                    cancel = true;
+                }
+            });
+        });
+        if add {
+            let num = |t: &str, what: &str| -> Result<Option<f64>, String> {
+                let t = t.trim();
+                if t.is_empty() { Ok(None) } else { t.replace(',', ".").parse::<f64>().map(Some).map_err(|_| format!("{what}: \"{t}\" is not a number.")) }
+            };
+            let got = num(&d.height, "Height").and_then(|h| Ok((h, num(&d.slope_to, "Sloping to")?)));
+            match got {
+                Ok((height, slope_to)) => {
+                    d.spec.height = height;
+                    d.spec.slope_to = slope_to;
+                    let before = self.ant.clone();
+                    match crate::radials::add_radials(&mut self.ant, &d.spec) {
+                        Ok(msg) => {
+                            self.radials_last = Some(d.spec.clone());
+                            self.radials = None;
+                            self.undo.push(before);
+                            if self.undo.len() > 100 {
+                                self.undo.remove(0);
+                            }
+                            self.status = msg;
+                        }
+                        Err(e) => d.problem = Some(e),
+                    }
+                }
+                Err(e) => d.problem = Some(e),
+            }
+        } else if cancel || !open {
+            self.radials = None;
         }
     }
 
@@ -3184,6 +3312,7 @@ impl eframe::App for App {
             Tab::Pattern3D => self.pattern3d_tab(ui),
             Tab::Optimizer => self.optimizer_tab(ui),
         });
+        self.radials_window(&ctx);
         if let Some(e) = self.error.clone() {
             let mut open = true;
             egui::Window::new(if e.starts_with("Opened with notes") || e.starts_with("Saved with notes") { "Notes" } else { "Problem" }).collapsible(false).resizable(false).open(&mut open).anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO).show(&ctx, |ui| {

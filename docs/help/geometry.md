@@ -29,6 +29,26 @@ perfect or real ground connects to the ground.
 **Insulation for all wires** sets the same insulation on every wire in one go, with a choice of
 PVC, polyethylene or PTFE. **Remove all** takes it off again.
 
+## Ground plane
+
+**Ground plane** (on the Geometry and View tabs) adds a fan of radials under a source. With no
+source yet it asks you to add one first. The dialog asks for:
+
+- **Source**: which source the radials go under. Feed at a wire end (a vertical's base): a source in
+  the middle of a wire can't be joined to the radials.
+- **Number** and **Length (m)**: how many radials and how long each one is along the wire.
+- **Angle (°)**: the arc they fill. 360 spaces them evenly all the way round; less (90, say) puts the
+  first and last on the arc's edges and leaves the rest of the circle empty. **Starting at (°)** is
+  the first radial's direction, in degrees from +X toward +Y.
+- **Height (m)**: the height above ground (with **add height**) where the radials meet. Leave it
+  empty for the source's height. 0 lays them on the ground and a negative height buries them; a wire
+  then joins them to the source.
+- **Sloping to (m)**: the height of the radials' far ends, for drooping radials. Leave it empty for
+  level radials.
+
+**Add radials** adds them as new wires with the source wire's radius and automatic segments.
+On the View tab, **Undo** takes them off again.
+
 ## Sources
 
 A source is the feed point. Choose the **Wire** and the **Position** on it: begin, centre, end, or
