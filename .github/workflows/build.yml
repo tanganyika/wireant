@@ -4,7 +4,8 @@
 # Windows and macOS: only for a version tag (v*) or when run by hand (Actions tab ->
 # Build -> Run workflow), as the Windows build takes about 15 minutes.
 # A version tag also makes a GitHub release with the packages: Linux .deb and .tar.gz,
-# Windows installer and portable .zip, macOS .dmg, Android .apk.
+# Windows installer and portable .zip, macOS .dmg, Android .apk, and a .zip of the sample
+# antennas in examples/.
 name: Build
 
 on:
@@ -52,6 +53,10 @@ jobs:
           cp -r install.sh uninstall.sh packaging README.md LICENSE $D/
           tar czf dist/$D.tar.gz $D
           packaging/linux/build-deb.sh $B $VER dist
+      - name: Sample antennas (.zip)
+        run: |
+          VER=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          (cd examples && zip -qr -X "../dist/wireant-$VER-sample-antennas.zip" .)
       - uses: actions/upload-artifact@v7
         with:
           name: linux

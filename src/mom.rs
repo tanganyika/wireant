@@ -1198,6 +1198,9 @@ pub fn calculate(ant: &Antenna) -> Result<FullResult, String> {
 
 /// [`calculate`], reporting its stages to `prog` and stopping when asked.
 pub fn calculate_tracked(ant: &Antenna, prog: &Progress) -> Result<FullResult, String> {
+    if !(ant.freq_mhz > 0.0) {
+        return Err("Set a frequency above 0 MHz.".into());
+    }
     prog.stage("Finding the currents", 0);
     let resolved = resolve_current_sources(ant, ant.freq_mhz, ant.freq_mhz)?;
     let ant = resolved.as_ref().unwrap_or(ant);
@@ -1397,6 +1400,15 @@ mod tests {
         // seg = 0 obeys the same rule
         let n = wire_segment_lengths(0.344, 0.6935, 0, 0.003125, &sp).len();
         assert!(n % 2 == 0 && 0.344 / n as f64 >= 2.0 * 0.003125, "{n}");
+    }
+
+    /// MMANA files can hold 0 MHz; over real ground that used to panic in the Sommerfeld table.
+    #[test]
+    fn zero_frequency_is_an_error() {
+        let mut a = Antenna::example(0);
+        a.ground.kind = GroundKind::Real;
+        a.freq_mhz = 0.0;
+        assert!(calculate(&a).is_err());
     }
 
     #[test]

@@ -1,0 +1,31 @@
+CM 20m 3-element Yagi
+CM A classic full-size three-element Yagi for 20 m on a 5.2 m boom, aluminium
+CM +& elements tapering from 30 mm at the centre through 25 mm to 20 mm at the
+CM +& tips (modelled as their length-weighted mean diameter), 15 m above
+CM +& average ground. Element lengths and spacings optimised for gain,
+CM +& front-to-back and a direct 50 ohm feed (use a choke balun at the driven
+CM +& element).
+CM 
+CM Modelled at 14.15 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 12.3 dBi at 19 degrees elevation, front-to-back 17.0 dB.
+CM Feed impedance 50.0 + j0.0 ohm, SWR 1.00 to 50 ohm. Radiated efficiency 78%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from below 13.584 to 14.49 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"al_pipe","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":50.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[-1,-1,-1],"open_ends":false,"source_pos":[0.5],"source_curr
+CM +&ent":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.0,"terrain":{"e
+CM +&nabled":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 29 0 -5.138415 15 0 5.138415 15 1.257388E-2
+GW 2 26 2.71074 -4.709202 15 2.71074 4.709202 15 1.270000E-2
+GW 3 28 -5.892091 -5.186518 15 -5.892091 5.186518 15 1.247706E-2
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 3.500000E7
+EX 0 1 15 0 1 0
+FR 0 1 0 0 14.15 0
+RP 0 91 361 1000 0 0 1 1
+EN

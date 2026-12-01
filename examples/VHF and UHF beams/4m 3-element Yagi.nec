@@ -1,0 +1,28 @@
+CM 4m 3-element Yagi
+CM A three-element Yagi for 4 m (70 MHz) on a 1 m boom, 1.6 mm wire or thin rod
+CM +& elements, horizontal, 8 m above average ground. Optimised for gain,
+CM +& front-to-back and a direct 50 ohm feed.
+CM 
+CM Modelled at 70.2 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 12.7 dBi at 8 degrees elevation, front-to-back 17.1 dB.
+CM Feed impedance 50.0 - j0.0 ohm, SWR 1.00 to 50 ohm. Radiated efficiency 77%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from below 67.392 to 71.744 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":800.0,"dm2":80.0,"sc":2.0,"ec"
+CM +&:2},"wire_seg":[-1,-1,-1],"open_ends":false,"source_pos":[0.5],"source_curr
+CM +&ent":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.0,"terrain":{"e
+CM +&nabled":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 46 8.064658 -0.173002 8 5.935342 -0.173002 8 8.000000E-4
+GW 2 47 8.046479 0.52 8 5.953521 0.52 8 8.000000E-4
+GW 3 42 7.972188 0.970778 8 6.027812 0.970778 8 8.000000E-4
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 2 24 0 10 0
+FR 0 1 0 0 70.2 0
+RP 0 91 361 1000 0 0 1 1
+EN

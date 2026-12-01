@@ -1,0 +1,27 @@
+CM 40m low NVIS inverted V
+CM A 40 m inverted V for portable and NVIS use: apex on a 5 m pole, ends 1.5 m
+CM +& up. Very low horizontal antennas fire almost straight up, giving even
+CM +& coverage out to a few hundred kilometres during the day.
+CM 
+CM Modelled at 7.1 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 2.5 dBi at 90 degrees elevation.
+CM Feed impedance 58.4 - j0.1 ohm, SWR 1.17 to 50 ohm. Radiated efficiency 32%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 6.944 to 7.256 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":40.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[-1,-1],"open_ends":false,"source_pos":[0.0],"source_current
+CM +&":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.0,"terrain":{"enab
+CM +&led":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 14 0 0 5 0 -9.416886 1.521164 1.000000E-3
+GW 2 14 0 0 5 0 9.484315 1.496254 1.000000E-3
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 1 1 0 1 0
+FR 0 1 0 0 7.1 0
+RP 0 91 361 1000 0 0 1 1
+EN

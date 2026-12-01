@@ -525,6 +525,10 @@ impl Server {
             }
             ant.freq_mhz = f;
         }
+        if !(ant.freq_mhz > 0.0) {
+            // MMANA files sometimes hold 0 MHz; the solver would panic on it
+            return fail("The antenna's frequency is 0 MHz: set freq_mhz (update_antenna) or pass freq_mhz to this call.".into());
+        }
         if ant.wires.is_empty() {
             return fail("The antenna has no wires.".into());
         }

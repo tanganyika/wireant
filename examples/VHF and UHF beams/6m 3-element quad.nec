@@ -1,0 +1,39 @@
+CM 6m 3-element quad
+CM A three-element cubical quad for 6 m: reflector, driven loop and director,
+CM +& each a square of 1.3 mm wire about 1.5 m on a side, on a 2.6 m boom. Fed
+CM +& at the centre of the bottom side (horizontal polarisation), 10 m above
+CM +& average ground. Loop sizes optimised for gain, front-to-back and a direct
+CM +& 50 ohm feed.
+CM 
+CM Modelled at 50.2 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 14.9 dBi at 8 degrees elevation, front-to-back 19.5 dB.
+CM Feed impedance 50.0 - j0.0 ohm, SWR 1.00 to 50 ohm. Radiated efficiency 79%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 49.798 to 50.702 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":40.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[6,6,6,6,6,6,7,6,5,5,5,5],"open_ends":false,"source_pos":[0.
+CM +&5],"source_current":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.
+CM +&0,"terrain":{"enabled":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 6 -0.89662 -0.788664 11.547809 -0.89662 0.788664 11.548573 6.454229E-4
+GW 2 6 -0.89662 0.788664 11.548573 -0.89662 0.790575 9.965897 6.454229E-4
+GW 3 6 -0.89662 0.790575 9.965897 -0.89662 -0.790575 9.966661 6.454229E-4
+GW 4 6 -0.89662 -0.790575 9.966661 -0.89662 -0.788664 11.547809 6.454229E-4
+GW 5 6 0 -0.757257 11.514474 0 0.757257 11.519252 6.454229E-4
+GW 6 6 0 0.757257 11.519252 0 0.757238 9.995222 6.454229E-4
+GW 7 7 0 0.757238 9.995222 0 -0.757238 10 6.454229E-4
+GW 8 6 0 -0.757238 10 0 -0.757257 11.514474 6.454229E-4
+GW 9 5 1.67386 -0.707498 11.50114 1.67386 0.707498 11.494803 6.454229E-4
+GW 10 5 1.67386 0.707498 11.494803 1.67386 0.743903 10.019672 6.454229E-4
+GW 11 5 1.67386 0.743903 10.019672 1.67386 -0.743903 10.013335 6.454229E-4
+GW 12 5 1.67386 -0.743903 10.013335 1.67386 -0.707498 11.50114 6.454229E-4
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 7 4 0 0.707107 0
+FR 0 1 0 0 50.2 0
+RP 0 91 361 1000 0 0 1 1
+EN

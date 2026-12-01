@@ -1,0 +1,47 @@
+CM 2m collinear, three 5/8 waves
+CM A collinear for 2 m FM: three 5/8-wave sections of 10 mm tube in line,
+CM +& joined by quarter-wave phasing stubs that keep the currents in step, with
+CM +& a hairpin match at the base and four sloping quarter-wave radials, 6 m
+CM +& above average ground. The stub lengths and top section are optimised for
+CM +& low-angle gain and a 50 ohm match.
+CM 
+CM Modelled at 145.0 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 10.3 dBi at 4 degrees elevation.
+CM Feed impedance 69.1 - j0.6 ohm, SWR 1.38 to 50 ohm. Radiated efficiency 78%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 142.7 to 146.7 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":80.0,"sc":2.0,"ec"
+CM +&:2},"wire_seg":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"
+CM +&open_ends":false,"source_pos":[0.0],"source_current":[false],"load_pos":[],
+CM +&"slope_deg":0.0,"downhill_deg":0.0,"terrain":{"enabled":false,"profiles":[]
+CM +&},"surface_wires":"in_soil"}
+CE
+GW 1 50 0 0 6.05 0 0 7.28 5.000000E-3
+GW 2 16 0 0 7.28 0.368524 0 7.28 5.000000E-3
+GW 3 16 0 0 7.34 0.368524 0 7.34 5.000000E-3
+GW 4 6 0.368524 0 7.34 0.368524 0 7.28 5.000000E-3
+GW 5 52 0 0 7.34 0 0 8.62 5.000000E-3
+GW 6 20 0 0 8.62 0.447839 0 8.62 5.000000E-3
+GW 7 6 0.447839 0 8.62 0.447839 0 8.68 5.000000E-3
+GW 8 20 0.447839 0 8.68 0 0 8.68 5.000000E-3
+GW 9 56 0 0 8.68 0 0 10.087846 5.000000E-3
+GW 10 16 0.18 0 6.03 -0.18 0 6.03 5.000000E-3
+GW 11 2 0.18 0 6.03 0.18 0 6.01 5.000000E-3
+GW 12 10 0.18 0 6.01 0 0 6.01 5.000000E-3
+GW 13 2 0 0 6 0 0 6.01 5.000000E-3
+GW 14 2 -0.18 0 6.03 -0.18 0 6.05 5.000000E-3
+GW 15 10 -0.18 0 6.05 0 0 6.05 5.000000E-3
+GW 16 24 0 0 6 0.306186 0.306186 5.75 2.000000E-3
+GW 17 24 0 0 6 -0.306186 0.306186 5.75 2.000000E-3
+GW 18 24 0 0 6 -0.306186 -0.306186 5.75 2.000000E-3
+GW 19 24 0 0 6 0.306186 -0.306186 5.75 2.000000E-3
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 13 1 0 1 0
+FR 0 1 0 0 145 0
+RP 0 91 361 1000 0 0 1 1
+EN

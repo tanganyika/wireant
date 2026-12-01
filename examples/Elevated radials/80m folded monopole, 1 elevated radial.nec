@@ -1,0 +1,48 @@
+CM 80m folded monopole, single elevated radial
+CM The 80 m folded monopole (two wires 25 mm apart, joined at the top) with its
+CM +& base 2 m up and a single elevated radial, itself folded, running 14 m
+CM +& horizontally at 2 m. One elevated radial makes the pattern lopsided
+CM +& towards the radial but avoids burying any wire. Height and radial length
+CM +& tuned for a 50 ohm match.
+CM 
+CM Modelled at 3.6 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain -2.0 dBi at 27 degrees elevation.
+CM Feed impedance 30.9 + j0.1 ohm, SWR 1.62 to 50 ohm. Radiated efficiency 15%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 3.571 to 3.629 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":40.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[1,120,120,1,120,120,1],"open_ends":false,"source_pos":[0.5]
+CM +&,"source_current":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.0,
+CM +&"terrain":{"enabled":false,"profiles":[]},"surface_wires":"in_soil"}
+CM wireant insulation 1 0.0006 2.3
+CM wireant insulation 2 0.0006 2.3
+CM wireant insulation 3 0.0006 2.3
+CM wireant insulation 4 0.0006 2.3
+CM wireant insulation 5 0.0006 2.3
+CM wireant insulation 6 0.0006 2.3
+CM wireant insulation 7 0.0006 2.3
+CE
+GW 1 1 0 0 2 0 0 2.1 5.000000E-4
+GW 2 120 0 0 2.1 0 0 15.851364 5.000000E-4
+GW 3 120 0 0.025 2.1 0 0.025 15.851364 5.000000E-4
+GW 4 1 0 0 15.851364 0 0.025 15.851364 5.000000E-4
+GW 5 120 0 0 2 13.828681 0 2 5.000000E-4
+GW 6 120 0 0.025 2 13.828681 0.025 2 5.000000E-4
+GW 7 1 13.828681 0 2 13.828681 0.025 2 5.000000E-4
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+LD 2 1 0 0 0 8.912996E-8 0
+LD 2 2 0 0 0 8.912996E-8 0
+LD 2 3 0 0 0 8.912996E-8 0
+LD 2 4 0 0 0 8.912996E-8 0
+LD 2 5 0 0 0 8.912996E-8 0
+LD 2 6 0 0 0 8.912996E-8 0
+LD 2 7 0 0 0 8.912996E-8 0
+EX 0 1 1 0 1 0
+FR 0 1 0 0 3.6 0
+RP 0 91 361 1000 0 0 1 1
+EN

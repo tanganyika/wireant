@@ -1,0 +1,47 @@
+CM 2m collinear, four half waves
+CM A wire collinear for 2 m FM: four half-wave sections stacked end to end with
+CM +& folded quarter-wave phasing stubs between them, end-fed through a
+CM +& quarter-wave matching stub at the bottom. No radials are needed. The
+CM +& bottom is 7 m above average ground. The stub lengths, top section and tap
+CM +& point are optimised for gain at the horizon and a 50 ohm match.
+CM 
+CM Modelled at 145.0 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 11.4 dBi at 3 degrees elevation.
+CM Feed impedance 55.2 + j0.0 ohm, SWR 1.10 to 50 ohm. Radiated efficiency 75%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 142.1 to 147.6 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":800.0,"dm2":80.0,"sc":2.0,"ec"
+CM +&:2},"wire_seg":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"
+CM +&open_ends":false,"source_pos":[0.5],"source_current":[false],"load_pos":[],
+CM +&"slope_deg":0.0,"downhill_deg":0.0,"terrain":{"enabled":false,"profiles":[]
+CM +&},"surface_wires":"in_soil"}
+CE
+GW 1 8 0 0 7 0 0 7.01897 8.000000E-4
+GW 2 10 0 0.03961 7 0 0.022 7.01897 8.000000E-4
+GW 3 24 0 0 7.01897 0 0 7.49519 8.000000E-4
+GW 4 24 0 0.022 7.01897 0 0.022 7.49519 8.000000E-4
+GW 5 8 0 0 7 0 0.022 7 8.000000E-4
+GW 6 9 0 0 7.01897 0 0.022 7.01897 8.000000E-4
+GW 7 44 0 0 7.49519 0 0.023712 8.47625 8.000000E-4
+GW 8 22 0 0.023712 8.47625 0 0.455818 8.47625 8.000000E-4
+GW 9 10 0 0.455818 8.47625 0 0.47953 8.49825 8.000000E-4
+GW 10 24 0 0.47953 8.49825 0 0 8.49825 8.000000E-4
+GW 11 44 0 0 8.49825 0 -0.095881 9.47931 8.000000E-4
+GW 12 32 0 -0.095881 9.47931 0 0.575411 9.47931 8.000000E-4
+GW 13 12 0 0.575411 9.47931 0 0.47953 9.50131 8.000000E-4
+GW 14 24 0 0.47953 9.50131 0 0 9.50131 8.000000E-4
+GW 15 44 0 0 9.50131 0 0.013051 10.48237 8.000000E-4
+GW 16 24 0 0.013051 10.48237 0 0.466479 10.48237 8.000000E-4
+GW 17 10 0 0.466479 10.48237 0 0.47953 10.50437 8.000000E-4
+GW 18 24 0 0.47953 10.50437 0 0 10.50437 8.000000E-4
+GW 19 56 0 0 10.50437 0 0 11.803895 8.000000E-4
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 6 5 0 10 0
+FR 0 1 0 0 145 0
+RP 0 91 361 1000 0 0 1 1
+EN

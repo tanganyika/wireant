@@ -1,0 +1,77 @@
+CM 20m quarter-wave vertical, 16 radials on the ground
+CM A ground-mounted quarter-wave vertical for 20 m: a 5 m whip of 8 mm tube
+CM +& with 16 radials of 5 m lying on the soil. The wires at height 0 are
+CM +& modelled just under the surface; the calculation also reports the same
+CM +& antenna with the radials on top of the soil. Compare it with the 4-radial
+CM +& version to see what the extra radials buy.
+CM 
+CM Modelled at 14.175 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain -0.8 dBi at 28 degrees elevation.
+CM Feed impedance 45.6 + j0.0 ohm, SWR 1.10 to 50 ohm. Radiated efficiency 26%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from below 13.608 to above 14.742 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":40.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[28,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14],"open_e
+CM +&nds":false,"source_pos":[0.03571428571428571],"source_current":[false],"loa
+CM +&d_pos":[],"slope_deg":0.0,"downhill_deg":0.0,"terrain":{"enabled":false,"pr
+CM +&ofiles":[]},"surface_wires":"in_soil"}
+CM wireant insulation 2 0.0005 3.5
+CM wireant insulation 3 0.0005 3.5
+CM wireant insulation 4 0.0005 3.5
+CM wireant insulation 5 0.0005 3.5
+CM wireant insulation 6 0.0005 3.5
+CM wireant insulation 7 0.0005 3.5
+CM wireant insulation 8 0.0005 3.5
+CM wireant insulation 9 0.0005 3.5
+CM wireant insulation 10 0.0005 3.5
+CM wireant insulation 11 0.0005 3.5
+CM wireant insulation 12 0.0005 3.5
+CM wireant insulation 13 0.0005 3.5
+CM wireant insulation 14 0.0005 3.5
+CM wireant insulation 15 0.0005 3.5
+CM wireant insulation 16 0.0005 3.5
+CM wireant insulation 17 0.0005 3.5
+CE
+GW 1 28 0 0 0 0 0 5.018828 4.000000E-3
+GW 2 14 0 0 0 5 0 0 5.000000E-4
+GW 3 14 0 0 0 4.6194 1.9134 0 5.000000E-4
+GW 4 14 0 0 0 3.5355 3.5355 0 5.000000E-4
+GW 5 14 0 0 0 1.9134 4.6194 0 5.000000E-4
+GW 6 14 0 0 0 0 5 0 5.000000E-4
+GW 7 14 0 0 0 -1.9134 4.6194 0 5.000000E-4
+GW 8 14 0 0 0 -3.5355 3.5355 0 5.000000E-4
+GW 9 14 0 0 0 -4.6194 1.9134 0 5.000000E-4
+GW 10 14 0 0 0 -5 0 0 5.000000E-4
+GW 11 14 0 0 0 -4.6194 -1.9134 0 5.000000E-4
+GW 12 14 0 0 0 -3.5355 -3.5355 0 5.000000E-4
+GW 13 14 0 0 0 -1.9134 -4.6194 0 5.000000E-4
+GW 14 14 0 0 0 0 -5 0 5.000000E-4
+GW 15 14 0 0 0 1.9134 -4.6194 0 5.000000E-4
+GW 16 14 0 0 0 3.5355 -3.5355 0 5.000000E-4
+GW 17 14 0 0 0 4.6194 -1.9134 0 5.000000E-4
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+LD 2 2 0 0 0 9.902103E-8 0
+LD 2 3 0 0 0 9.902103E-8 0
+LD 2 4 0 0 0 9.902103E-8 0
+LD 2 5 0 0 0 9.902103E-8 0
+LD 2 6 0 0 0 9.902103E-8 0
+LD 2 7 0 0 0 9.902103E-8 0
+LD 2 8 0 0 0 9.902103E-8 0
+LD 2 9 0 0 0 9.902103E-8 0
+LD 2 10 0 0 0 9.902103E-8 0
+LD 2 11 0 0 0 9.902103E-8 0
+LD 2 12 0 0 0 9.902103E-8 0
+LD 2 13 0 0 0 9.902103E-8 0
+LD 2 14 0 0 0 9.902103E-8 0
+LD 2 15 0 0 0 9.902103E-8 0
+LD 2 16 0 0 0 9.902103E-8 0
+LD 2 17 0 0 0 9.902103E-8 0
+EX 0 1 2 0 1 0
+FR 0 1 0 0 14.175 0
+RP 0 91 361 1000 0 0 1 1
+EN

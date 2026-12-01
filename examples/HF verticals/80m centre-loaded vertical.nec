@@ -1,0 +1,50 @@
+CM 80m centre-loaded vertical, 16 buried radials
+CM A 12 m aluminium vertical for 80 m, too short for a quarter wave, with a
+CM +& 35.8 uH loading coil (Q 300) halfway up and 16 radials of 15 m buried
+CM +& just under the surface. The section above the coil is cut to bring the
+CM +& antenna to resonance. Short loaded verticals have narrow bandwidth and
+CM +& lose much of their power in the ground; compare the efficiency with the
+CM +& full-size verticals. Its feed impedance is about 25 ohm, so the SWR is
+CM +& shown for a 2:1 unun (25 to 50 ohm) at the base.
+CM 
+CM Modelled at 3.65 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain -1.7 dBi at 27 degrees elevation.
+CM Feed impedance 24.9 - j0.2 ohm, SWR 1.01 to 25 ohm. Radiated efficiency 22%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 3.621 to 3.679 MHz.
+CM written by wireant
+CM wireant settings {"z0":25.0,"material":"al_pipe","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":40.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"
+CM +&open_ends":false,"source_pos":[0.0],"source_current":[false],"load_pos":[0.
+CM +&0],"slope_deg":0.0,"downhill_deg":0.0,"terrain":{"enabled":false,"profiles"
+CM +&:[]},"surface_wires":"in_soil"}
+CE
+GW 1 10 0 0 0.1 0 0 6 1.000000E-2
+GW 2 10 0 0 6 0 0 10.072182 1.000000E-2
+GW 3 2 0 0 0.1 0 0 -0.05 1.000000E-3
+GW 4 12 0 0 -0.05 15 0 -0.05 1.000000E-3
+GW 5 12 0 0 -0.05 13.858193 5.740251 -0.05 1.000000E-3
+GW 6 12 0 0 -0.05 10.606602 10.606602 -0.05 1.000000E-3
+GW 7 12 0 0 -0.05 5.740251 13.858193 -0.05 1.000000E-3
+GW 8 12 0 0 -0.05 0 15 -0.05 1.000000E-3
+GW 9 12 0 0 -0.05 -5.740251 13.858193 -0.05 1.000000E-3
+GW 10 12 0 0 -0.05 -10.606602 10.606602 -0.05 1.000000E-3
+GW 11 12 0 0 -0.05 -13.858193 5.740251 -0.05 1.000000E-3
+GW 12 12 0 0 -0.05 -15 0 -0.05 1.000000E-3
+GW 13 12 0 0 -0.05 -13.858193 -5.740251 -0.05 1.000000E-3
+GW 14 12 0 0 -0.05 -10.606602 -10.606602 -0.05 1.000000E-3
+GW 15 12 0 0 -0.05 -5.740251 -13.858193 -0.05 1.000000E-3
+GW 16 12 0 0 -0.05 0 -15 -0.05 1.000000E-3
+GW 17 12 0 0 -0.05 5.740251 -13.858193 -0.05 1.000000E-3
+GW 18 12 0 0 -0.05 10.606602 -10.606602 -0.05 1.000000E-3
+GW 19 12 0 0 -0.05 13.858193 -5.740251 -0.05 1.000000E-3
+GE -1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 3.500000E7
+LD 0 2 1 1 2.736746 3.580000E-5 0.000000E0
+EX 0 1 1 0 1 0
+FR 0 1 0 0 3.65 0
+RP 0 91 361 1000 0 0 1 1
+EN

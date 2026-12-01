@@ -1,0 +1,37 @@
+CM 20-15-10m trap vertical, 4 elevated radials
+CM A three-band trap vertical for 20, 15 and 10 m: about 5 m of aluminium tube
+CM +& with two parallel-tuned traps (Q 300) and four sloping radials, the base
+CM +& 3.3 m above average ground. The traps isolate the upper sections on 10 m
+CM +& and 15 m. The top section is tuned for 20 m; the trap values set the
+CM +& other two bands.
+CM 
+CM Modelled at 14.15 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 0.3 dBi at 20 degrees elevation.
+CM Feed impedance 46.1 - j0.0 ohm, SWR 1.09 to 50 ohm. Radiated efficiency 26%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 13.81 to 14.49 MHz.
+CM Other bands: 21.2 MHz: 0.5 dBi, SWR 1.44; 28.5 MHz: 1.2 dBi, SWR 1.55.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"al_pipe","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":0.0,"fb_el":0.0,"seg":{"dm1":800.0,"dm2":80.0,"sc":2.0,"ec":2}
+CM +&,"wire_seg":[-1,-1,-1,-1,-1,-1,-1],"open_ends":true,"source_pos":[0.0],"sou
+CM +&rce_current":[false],"load_pos":[0.0,0.0],"slope_deg":0.0,"downhill_deg":0.
+CM +&0,"terrain":{"enabled":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 18 0 0 3.3 2.819078 0 2.27394 5.000000E-4
+GW 2 18 0 0 3.3 0 2.819078 2.27394 5.000000E-4
+GW 3 18 0 0 3.3 0 -2.819078 2.27394 5.000000E-4
+GW 4 18 0 0 3.3 -2.819078 0 2.27394 5.000000E-4
+GW 5 16 0 0 3.3 0 0 5.58 1.500000E-2
+GW 6 12 0 0 5.58 0 0 6.45 1.400000E-2
+GW 7 14 0 0 6.45 0 0 8.309524 1.500000E-2
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 3.500000E7
+LD 1 6 1 1 16224.091472 6.082790E-7 5.236475E-11
+LD 1 7 1 1 22742.757998 8.526790E-7 6.672517E-11
+EX 0 5 1 0 1 0
+FR 0 1 0 0 14.15 0
+RP 0 91 361 1000 0 0 1 1
+EN

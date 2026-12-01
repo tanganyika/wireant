@@ -1028,6 +1028,39 @@ mod tests {
         }
     }
 
+    /// The sample antennas shipped in the release zip: each loads without warnings, has a
+    /// frequency, a source and notes, and says nothing about where or whose it was.
+    #[test]
+    fn sample_antennas_load() {
+        fn files(d: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for e in std::fs::read_dir(d).unwrap() {
+                let p = e.unwrap().path();
+                if p.is_dir() {
+                    files(&p, out);
+                } else if p.extension().is_some_and(|x| x == "nec") {
+                    out.push(p);
+                }
+            }
+        }
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
+        let mut fs = Vec::new();
+        files(&dir, &mut fs);
+        assert!(fs.len() >= 30, "{} sample antennas", fs.len());
+        // personal and place names that were in the source models
+        let banned = ["tower close", "g4zrz", "russell", "baker", "caversham", "christchurch", "brewery", "seaside", "lorraine", "g0kya", "g4aon", "ab1jx", "mod by", "created by"];
+        for p in fs {
+            let t = std::fs::read_to_string(&p).unwrap();
+            let lower = (p.strip_prefix(&dir).unwrap().to_string_lossy() + "\n" + t.as_str()).to_lowercase();
+            for b in banned {
+                assert!(!lower.contains(b), "{}: contains {b:?}", p.display());
+            }
+            let r = parse(&t, "x").unwrap_or_else(|e| panic!("{}: {e}", p.display()));
+            assert!(r.warnings.is_empty(), "{}: {:?}", p.display(), r.warnings);
+            assert!(r.ant.freq_mhz > 0.0 && !r.ant.sources.is_empty(), "{}", p.display());
+            assert!(r.ant.comment.len() > 200, "{}: no notes", p.display());
+        }
+    }
+
     #[test]
     fn no_line_is_too_long_for_nec2() {
         let mut a = Antenna::example(2);

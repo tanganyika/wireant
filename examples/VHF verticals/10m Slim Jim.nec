@@ -1,0 +1,37 @@
+CM 10m Slim Jim
+CM A Slim Jim for 10 m FM: a folded half-wave radiator end-fed through a
+CM +& quarter-wave matching stub, all in one length of 1.6 mm wire with 50 mm
+CM +& spacing (spreaders, or wide-spaced ladder line). At wider spacings the
+CM +& tap point can't reach 50 ohm without reactance. The coax taps across the
+CM +& stub near its shorted bottom end. The bottom is 6 m above average ground.
+CM +& Gap, overall length and tap point optimised for a 50 ohm match. Use a
+CM +& choke on the coax.
+CM 
+CM Modelled at 28.5 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 3.5 dBi at 26 degrees elevation.
+CM Feed impedance 50.4 + j0.3 ohm, SWR 1.01 to 50 ohm. Radiated efficiency 62%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 27.987 to 29.013 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":40.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[-1,-1,-1,-1,-1,-1,-1,-1],"open_ends":false,"source_pos":[0.
+CM +&5],"source_current":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.
+CM +&0,"terrain":{"enabled":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 8 0 0 6 0 0 6.270388 8.000000E-4
+GW 2 34 0 0 6.270388 0 0 14.013755 8.000000E-4
+GW 3 8 0.05 0 6 0.05 0 6.270388 8.000000E-4
+GW 4 14 0.05 0 6.270388 0.05 0 8.658632 8.000000E-4
+GW 5 24 0.05 0 8.71 0.05 0 14.013755 8.000000E-4
+GW 6 2 0 0 14.013755 0.05 0 14.013755 8.000000E-4
+GW 7 2 0 0 6 0.05 0 6 8.000000E-4
+GW 8 3 0 0 6.270388 0.05 0 6.270388 8.000000E-4
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 8 2 0 1 0
+FR 0 1 0 0 28.5 0
+RP 0 91 361 1000 0 0 1 1
+EN

@@ -1,0 +1,32 @@
+CM 10m 6-element long-boom Yagi
+CM A six-element Yagi for 10 m on a 9.8 m boom with aluminium elements tapering
+CM +& from 20 mm to 16 mm, 12 m above average ground. A long-boom monoband
+CM +& design for DX: element lengths and spacings optimised for gain and
+CM +& front-to-back with a direct 50 ohm feed.
+CM 
+CM Modelled at 28.5 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 16.2 dBi at 12 degrees elevation, front-to-back 14.2 dB.
+CM Feed impedance 50.0 + j0.0 ohm, SWR 1.00 to 50 ohm. Radiated efficiency 81%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from below 27.36 to 28.785 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"al_pipe","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":40.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[-1,-1,-1,-1,-1,-1],"open_ends":true,"source_pos":[0.5],"sou
+CM +&rce_current":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.0,"terr
+CM +&ain":{"enabled":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 25 0 -2.57 12 0 2.57 12 9.556420E-3
+GW 2 24 -2.209216 -2.642846 12 -2.209216 2.642846 12 9.503759E-3
+GW 3 22 1.11 -2.407405 12 1.11 2.407405 12 9.626016E-3
+GW 4 22 2.94 -2.346634 12 2.94 2.346634 12 9.702128E-3
+GW 5 22 5.29 -2.39 12 5.29 2.39 12 9.673640E-3
+GW 6 22 7.648849 -2.362595 12 7.648849 2.362595 12 9.731602E-3
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 3.500000E7
+EX 0 1 13 0 1 0
+FR 0 1 0 0 28.5 0
+RP 0 91 361 1000 0 0 1 1
+EN

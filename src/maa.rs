@@ -75,9 +75,20 @@ pub fn parse(text: &str) -> Result<Antenna, String> {
     let mut star_sections = 0usize;
     let mut pending = 0usize;
     let mut comment = Vec::new();
+    // MMANA taper sets: a wire with a negative radius takes its diameter from the set with that
+    // number ("$$$ Taper wire set $$$": id, flag, then length and radius pairs from the wire's
+    // centre outwards, the last length 99999.9 for the rest)
+    let mut tapers: Vec<(f64, Vec<(f64, f64)>)> = Vec::new();
+    let mut raw_r: Vec<f64> = Vec::new();
     while i < lines.len() {
         let line = lines[i].trim();
         i += 1;
+        if line.starts_with("$$$") {
+            // the taper set header (its name is translated in Russian files)
+            section = "taper".into();
+            pending = usize::MAX;
+            continue;
+        }
         let is_header = line.starts_with("###")
             || (line.len() > 2 && line.starts_with('*') && line.ends_with('*') && line.trim_matches('*').trim().len() > 0);
         if is_header {
@@ -132,6 +143,7 @@ pub fn parse(text: &str) -> Result<Antenna, String> {
                 }
                 if v.len() >= 7 && pending > 0 {
                     let g = |k: usize| f(v.get(k), 0.0);
+                    raw_r.push(g(6));
                     ant.wires.push(Wire {
                         p1: [g(0), g(1), g(2)],
                         p2: [g(3), g(4), g(5)],
@@ -225,6 +237,16 @@ pub fn parse(text: &str) -> Result<Antenna, String> {
                     pending -= 1;
                 }
             }
+            "taper" => {
+                if pending == usize::MAX {
+                    pending = f(v.first(), 0.0) as usize;
+                    continue;
+                }
+                if v.len() >= 4 {
+                    let x: Vec<f64> = v.iter().map(|t| t.parse().unwrap_or(0.0)).collect();
+                    tapers.push((x[0], x[2..].chunks_exact(2).map(|c| (c[0], c[1])).collect()));
+                }
+            }
             "slope" => {
                 // this program's extension: slope, downhill bearing (degrees)
                 ant.ground.slope_deg = f(v.first(), 0.0);
@@ -250,6 +272,24 @@ pub fn parse(text: &str) -> Result<Antenna, String> {
         comment.pop();
     }
     ant.comment = comment.join("\n");
+    // one radius per wire: the length-weighted mean of a tapered element's sections
+    for (w, &r) in ant.wires.iter_mut().zip(&raw_r) {
+        if r >= 0.0 {
+            continue;
+        }
+        if let Some((_, secs)) = tapers.iter().find(|(id, _)| (id - r).abs() < 1e-9) {
+            let half = w.length() / 2.0;
+            let (mut done, mut sum) = (0.0, 0.0);
+            for &(len, rad) in secs {
+                let l = len.min(half - done).max(0.0);
+                sum += l * rad;
+                done += l;
+            }
+            if done > 0.0 && sum > 0.0 {
+                w.r = sum / done;
+            }
+        }
+    }
     if ant.wires.is_empty() {
         return Err("No wires were found in the file.".into());
     }
@@ -378,6 +418,23 @@ mod tests {
             assert_eq!(a.comment, b.comment);
             assert_eq!(a.ground.second, b.ground.second);
         }
+    }
+
+    /// Old MMANA files end with a taper set, which used to be read as the ground line
+    /// (Z0 0.015 ohm, F/B range 99999.9 degrees).
+    #[test]
+    fn taper_set() {
+        let t = "3el\n*\n14.15\n***Wires***\n2\n0.0,\t-5.245,\t0.0,\t0.0,\t5.245,\t0.0,\t-0.001,\t-1\n2.6,\t-5.0,\t0.0,\t2.6,\t5.0,\t0.0,\t0.002,\t-1\n\
+                 ***Source***\n1,\t1\nw1c,\t0.0,\t1.0\n***Load***\n0,\t1\n***Segmentation***\n400,\t40,\t2.0,\t1\n\
+                 *G/H/M/R/AzEl/X*\n2,\t20.0,\t0,\t50.0,\t120,\t60,\t0\n$$$ Taper wire set $$$\n1\n-0.001,\t2,\t1.8,\t0.015,\t1.8,\t0.0125,\t99999.9,\t0.01\n";
+        let a = parse(t).unwrap();
+        assert_eq!(a.z0, 50.0);
+        assert_eq!((a.fb_az, a.fb_el), (120.0, 60.0));
+        assert_eq!(a.ground.kind, GroundKind::Real);
+        // 1.8 m of 15 mm, 1.8 m of 12.5 mm and 1.645 m of 10 mm radius
+        let want = (1.8 * 0.015 + 1.8 * 0.0125 + 1.645 * 0.01) / 5.245;
+        assert!((a.wires[0].r - want).abs() < 1e-9, "{}", a.wires[0].r);
+        assert_eq!(a.wires[1].r, 0.002);
     }
 
     #[test]

@@ -1,0 +1,32 @@
+CM 6m 6-element Yagi
+CM A six-element Yagi for 6 m on a 5.2 m boom, 12 mm aluminium elements, 10 m
+CM +& above average ground. Lengths and spacings optimised at 50.2 MHz for
+CM +& gain, front-to-back and a direct 50 ohm match (a choke balun at the
+CM +& driven element).
+CM 
+CM Modelled at 50.2 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 16.5 dBi at 8 degrees elevation, front-to-back 16.4 dB.
+CM Feed impedance 50.0 + j0.0 ohm, SWR 1.00 to 50 ohm. Radiated efficiency 83%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 48.794 to 51.104 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"al_pipe","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":40.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[-1,-1,-1,-1,-1,-1],"open_ends":false,"source_pos":[0.5],"so
+CM +&urce_current":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.0,"ter
+CM +&rain":{"enabled":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 25 0 -1.425 10 0 1.425 10 6.000000E-3
+GW 2 24 -1.023 -1.475222 10 -1.023 1.475222 10 6.000000E-3
+GW 3 22 0.559755 -1.372 10 0.559755 1.372 10 6.000000E-3
+GW 4 22 1.683 -1.35686 10 1.683 1.35686 10 6.000000E-3
+GW 5 22 2.958535 -1.331951 10 2.958535 1.331951 10 6.000000E-3
+GW 6 22 4.190155 -1.276694 10 4.190155 1.276694 10 6.000000E-3
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 3.500000E7
+EX 0 1 13 0 1 0
+FR 0 1 0 0 50.2 0
+RP 0 91 361 1000 0 0 1 1
+EN

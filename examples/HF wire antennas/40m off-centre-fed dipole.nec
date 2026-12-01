@@ -1,0 +1,32 @@
+CM 40m off-centre-fed dipole
+CM An off-centre-fed dipole for 40 m, 10 m up: about 21 m of wire fed roughly a
+CM +& third of the way along, where the impedance is in the low hundreds of
+CM +& ohms on 40 m and, roughly, on its even harmonics. The SWR here is for a
+CM +& 4:1 current balun (200 ohm). The two leg lengths are tuned for 40 m; the
+CM +& other bands, reported below, show that at this height and over this
+CM +& ground a tuner is needed on the higher bands.
+CM 
+CM Modelled at 7.1 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 5.9 dBi at 67 degrees elevation.
+CM Feed impedance 155.8 + j2.9 ohm, SWR 1.28 to 200 ohm. Radiated efficiency
+CM +& 75% (the rest is lost in the ground and the wires).
+CM SWR below 2 from 6.887 to above 7.384 MHz.
+CM Other bands: 14.15 MHz: 7.4 dBi, SWR 2.54; 21.2 MHz: 9.5 dBi, SWR 3.23; 28.5
+CM +& MHz: 8.3 dBi, SWR 16.66.
+CM written by wireant
+CM wireant settings {"z0":200.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu
+CM +&":1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":800.0,"dm2":80.0,"sc":2.0,"ec
+CM +&":2},"wire_seg":[-1,-1],"open_ends":false,"source_pos":[0.0],"source_curren
+CM +&t":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.0,"terrain":{"ena
+CM +&bled":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 16 0 0 10 5.168183 0 10 8.000000E-4
+GW 2 34 0 0 10 -15.256799 0 10 8.000000E-4
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 1 1 0 1 0
+FR 0 1 0 0 7.1 0
+RP 0 91 361 1000 0 0 1 1
+EN

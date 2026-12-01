@@ -1,0 +1,31 @@
+CM 20m quarter-wave vertical, 4 radials on the ground
+CM The same 20 m quarter-wave vertical with only four quarter-wave radials
+CM +& lying on the ground. Few ground radials leave most of the return current
+CM +& flowing in lossy soil: the feed impedance rises and the efficiency drops.
+CM +& Compare with the 16-radial version.
+CM 
+CM Modelled at 14.175 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain -3.0 dBi at 27 degrees elevation.
+CM Feed impedance 72.6 - j0.1 ohm, SWR 1.45 to 50 ohm. Radiated efficiency 16%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from below 13.608 to above 14.742 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":800.0,"dm2":80.0,"sc":2.0,"ec"
+CM +&:2},"wire_seg":[-1,-1,-1,-1,-1],"open_ends":false,"source_pos":[0.0],"sourc
+CM +&e_current":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.0,"terrai
+CM +&n":{"enabled":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 26 0 0 0 0 0 5.105414 1.000000E-3
+GW 2 26 0 0 0 5.12 0 0 1.000000E-3
+GW 3 26 0 0 0 0 5.12 0 1.000000E-3
+GW 4 26 0 0 0 -5.12 0 0 1.000000E-3
+GW 5 26 0 0 0 0 -5.12 0 1.000000E-3
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 1 1 0 1 0
+FR 0 1 0 0 14.175 0
+RP 0 91 361 1000 0 0 1 1
+EN

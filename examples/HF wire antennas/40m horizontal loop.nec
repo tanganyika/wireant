@@ -1,0 +1,33 @@
+CM 40m full-wave horizontal loop
+CM A full-wave square loop for 40 m, about 10.6 m on a side, horizontal at 10 m
+CM +& above average ground and fed at the middle of one side. Its feed
+CM +& impedance is about 110 ohm, so the SWR here is shown for a quarter-wave
+CM +& 75 ohm coax transformer (75 squared / 50 = 112.5 ohm) to 50 ohm coax.
+CM +& Quiet on receive, and it also works on the even harmonics with a tuner.
+CM 
+CM Modelled at 7.1 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 6.5 dBi at 87 degrees elevation.
+CM Feed impedance 162.5 + j0.0 ohm, SWR 1.44 to 112.5 ohm. Radiated efficiency
+CM +& 75% (the rest is lost in the ground and the wires).
+CM SWR below 2 from 6.915 to 7.27 MHz.
+CM Other bands: 14.15 MHz: 7.4 dBi, SWR 2.79; 21.2 MHz: 9.0 dBi, SWR 2.03; 28.5
+CM +& MHz: 10.5 dBi, SWR 3.66.
+CM written by wireant
+CM wireant settings {"z0":112.5,"material":"cu_wire","user_rho":1.72e-8,"user_mu
+CM +&":1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":800.0,"dm2":80.0,"sc":2.0,"ec
+CM +&":2},"wire_seg":[-1,-1,-1,-1],"open_ends":false,"source_pos":[0.5],"source_
+CM +&current":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.0,"terrain"
+CM +&:{"enabled":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 29 -0.735812 0 10 11.295812 0.027423 10 8.000000E-4
+GW 2 26 10.56 10.532577 10 11.295812 0.027423 10 8.000000E-4
+GW 3 26 10.56 10.532577 10 0 10.56 10 8.000000E-4
+GW 4 26 0 10.56 10 -0.735812 0 10 8.000000E-4
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 1 15 0 1 0
+FR 0 1 0 0 7.1 0
+RP 0 91 361 1000 0 0 1 1
+EN

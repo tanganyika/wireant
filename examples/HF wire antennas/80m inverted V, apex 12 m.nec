@@ -1,0 +1,27 @@
+CM 80m inverted V, apex 12 m
+CM An 80 m half-wave inverted V from a 12 m mast, the ends 2.5 m up. At this
+CM +& low height (about 0.15 wavelength) most of the radiation goes upwards,
+CM +& which suits near-vertical (NVIS) contacts within a few hundred kilometres.
+CM 
+CM Modelled at 3.65 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 3.6 dBi at 90 degrees elevation.
+CM Feed impedance 55.2 + j0.0 ohm, SWR 1.10 to 50 ohm. Radiated efficiency 42%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 3.584 to 3.716 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":40.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[-1,-1],"open_ends":false,"source_pos":[0.0],"source_current
+CM +&":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.0,"terrain":{"enab
+CM +&led":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 14 0 0 12 0 -16.806488 2.92817 1.000000E-3
+GW 2 14 0 0 12 0 17.743115 2.422596 1.000000E-3
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 1 1 0 1 0
+FR 0 1 0 0 3.65 0
+RP 0 91 361 1000 0 0 1 1
+EN

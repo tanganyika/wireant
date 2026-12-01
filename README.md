@@ -659,6 +659,18 @@ These are the weaker spots, with how far they have been checked.
 - **Wire editor:** changes apply immediately. Press Calculate again for new
   results; the old results stay on screen until you do.
 
+## Sample antennas
+
+Each release also has `wireant-<version>-sample-antennas.zip`: over forty ready-made models
+in NEC format (the same files are in [`examples/`](examples)), sorted into folders: HF beams
+(Yagis, Moxons, quads, delta loops), VHF and UHF beams, HF and VHF verticals, verticals with
+buried or ground radials (including a 40 m 4-square), verticals with elevated radials, and
+HF wire antennas (dipoles, inverted Vs, a fan dipole, a ZS6BKW, a loop, an off-centre-fed
+dipole and a small magnetic loop). Each one is optimised for gain and SWR at its design
+frequency over average ground, and its Comment (Geometry tab) describes the antenna and gives the
+modelled gain, feed impedance, SWR and bandwidth. Unzip them anywhere and open them with
+File → Open.
+
 ## Install on Windows or macOS
 
 Download a package from the repository's Releases page (or the latest run on the Actions

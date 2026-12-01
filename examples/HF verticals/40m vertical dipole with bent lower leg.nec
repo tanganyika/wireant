@@ -1,0 +1,30 @@
+CM 40m vertical dipole, bent lower leg
+CM A half-wave dipole for 40 m that needs only a 12 m pole: the top leg is
+CM +& vertical and the lower leg runs out horizontally 2 m above the ground.
+CM +& Fed at the corner with coax and a choke balun. No radials are needed, and
+CM +& most of the radiation comes from the vertical leg, so it gives a
+CM +& low-angle, mostly vertically polarised signal that favours the direction
+CM +& away from the horizontal leg slightly.
+CM 
+CM Modelled at 7.1 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 0.1 dBi at 26 degrees elevation.
+CM Feed impedance 52.5 - j0.0 ohm, SWR 1.05 to 50 ohm. Radiated efficiency 24%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 6.944 to 7.256 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":400.0,"dm2":40.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[-1,-1],"open_ends":false,"source_pos":[0.0],"source_current
+CM +&":[false],"load_pos":[],"slope_deg":0.0,"downhill_deg":0.0,"terrain":{"enab
+CM +&led":false,"profiles":[]},"surface_wires":"in_soil"}
+CE
+GW 1 14 0 0 2 0 0 12.918826 1.000000E-3
+GW 2 14 0 0 2 9.972507 0 2 1.000000E-3
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 1 1 0 1 0
+FR 0 1 0 0 7.1 0
+RP 0 91 361 1000 0 0 1 1
+EN

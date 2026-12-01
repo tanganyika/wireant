@@ -1,0 +1,38 @@
+CM 10m compact 3-element beam
+CM A compact three-element 10 m beam only 3.6 m wide: the reflector and
+CM +& director ends are bent inwards and the driven element has short hairpin
+CM +& stubs at its ends, which shorten it and help the match. Horizontal, 10 m
+CM +& above average ground, fed with coax and a choke balun.
+CM 
+CM Modelled at 28.5 MHz over average ground (relative permittivity 13,
+CM +& conductivity 5 mS/m) with the Galerkin engine:
+CM Gain 12.0 dBi at 14 degrees elevation, front-to-back 14.8 dB.
+CM Feed impedance 49.7 + j0.0 ohm, SWR 1.01 to 50 ohm. Radiated efficiency 77%
+CM +& (the rest is lost in the ground and the wires).
+CM SWR below 2 from 27.93 to 29.412 MHz.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":800.0,"dm2":80.0,"sc":2.0,"ec"
+CM +&:2},"wire_seg":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"open_ends":false,"source
+CM +&_pos":[0.5],"source_current":[false],"load_pos":[],"slope_deg":0.0,"downhil
+CM +&l_deg":0.0,"terrain":{"enabled":false,"profiles":[]},"surface_wires":"in_so
+CM +&il"}
+CE
+GW 1 37 -1.924942 0 10 1.924942 0 10 8.000000E-4
+GW 2 12 1.924942 0 10 1.82 0.48 10 8.000000E-4
+GW 3 12 1.924942 0 10 1.82 -0.24 10 8.000000E-4
+GW 4 12 -1.924942 0 10 -1.82 0.48 10 8.000000E-4
+GW 5 12 -1.924942 0 10 -1.82 -0.24 10 8.000000E-4
+GW 6 34 -1.82354 -1.56 10 1.82354 -1.56 10 8.000000E-4
+GW 7 16 -1.82354 -1.56 10 -1.025624 -0.880751 10 8.000000E-4
+GW 8 14 1.82354 -1.56 10 1.095631 -0.940612 10 8.000000E-4
+GW 9 34 -1.876731 1.56 10 1.876731 1.56 10 8.000000E-4
+GW 10 14 -1.876731 1.56 10 -1.39287 1.191115 10 8.000000E-4
+GW 11 14 1.876731 1.56 10 1.381346 1.181163 10 8.000000E-4
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+EX 0 1 19 0 10 0
+FR 0 1 0 0 28.5 0
+RP 0 91 361 1000 0 0 1 1
+EN
