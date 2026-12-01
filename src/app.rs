@@ -209,6 +209,8 @@ pub struct App {
     /// The ground-plane builder dialog, while open, and what it last added
     radials: Option<RadialsDialog>,
     radials_last: Option<crate::radials::RadialSpec>,
+    /// The ground-plane button was pressed with no source: open its dialog once one is placed
+    radials_after_source: bool,
 }
 
 /// The "Add radials" dialog's working copy: the optional heights are typed as text,
@@ -371,6 +373,7 @@ impl App {
             help: Default::default(),
             radials: None,
             radials_last: None,
+            radials_after_source: false,
         };
         if let Some(e) = crate::settings::get().default_engine.filter(|e| crate::nec::engine_available(*e)) {
             app.ant.engine = e;
@@ -2288,6 +2291,28 @@ impl App {
             );
             if was != self.view.draw {
                 self.view.focus = None;
+                if self.view.draw {
+                    self.view.place_source = false;
+                }
+            }
+            let placing = self.view.place_source;
+            // a red dot like the sources in the view; the words in the normal colour, so they
+            // read on the selected button too
+            let mut label = egui::text::LayoutJob::default();
+            let font = egui::TextStyle::Button.resolve(ui.style());
+            label.append("● ", 0.0, egui::TextFormat::simple(font.clone(), Color32::from_rgb(220, 30, 30)));
+            label.append("Add source", 0.0, egui::TextFormat::simple(font, ui.visuals().text_color()));
+            ui.toggle_value(&mut self.view.place_source, label)
+                .on_hover_text("Click a wire to put a source there: its ends and centre snap. Click a source to remove it. Esc when done.");
+            if placing != self.view.place_source {
+                if self.view.place_source {
+                    self.view.draw = false;
+                } else {
+                    self.radials_after_source = false;
+                }
+            }
+            if self.radials_after_source && self.view.place_source {
+                ui.label(RichText::new("The ground plane goes under a source: click a wire to put one where the feed goes.").color(Color32::from_rgb(235, 140, 0)));
             }
             if self.view.draw {
                 ui.radio_value(&mut self.view.adding, true, "New wire");
@@ -2365,12 +2390,7 @@ impl App {
         for e in edits {
             match e {
                 ViewEdit::Edit(w) => self.wire_edit = Some(w),
-                ViewEdit::Begin => {
-                    self.undo.push(self.ant.clone());
-                    if self.undo.len() > 100 {
-                        self.undo.remove(0);
-                    }
-                }
+                ViewEdit::Begin => self.push_undo(),
                 ViewEdit::SetEnds(ends, p) => {
                     for (w, second) in ends {
                         if let Some(w) = self.ant.wires.get_mut(w) {
@@ -2403,14 +2423,51 @@ impl App {
                     self.wire_edit = Some(self.ant.wires.len() - 1);
                     self.status = format!("Added wire {} ({:.3} m)", self.ant.wires.len(), self.ant.wires.last().unwrap().length());
                 }
+                ViewEdit::AddSource(wire, pos) => {
+                    self.push_undo();
+                    self.ant.sources.push(Source { wire, pos, phase_deg: 0.0, volts: 1.0, current: false });
+                    self.status = format!("Added source {} at {}", self.ant.sources.len(), pos_label(wire, pos));
+                    if self.radials_after_source {
+                        // placed for the ground plane: on to its dialog
+                        self.radials_after_source = false;
+                        self.view.place_source = false;
+                        self.open_radials();
+                        if let Some(d) = self.radials.as_mut() {
+                            d.spec.source = self.ant.sources.len() - 1;
+                        }
+                    }
+                }
+                ViewEdit::RemoveSource(k) => {
+                    if k < self.ant.sources.len() {
+                        self.push_undo();
+                        let s = self.ant.sources.remove(k);
+                        self.status = format!("Removed the source at {}", pos_label(s.wire, s.pos));
+                    }
+                }
             }
+        }
+    }
+
+    /// Keep the antenna as it is for Undo (Ctrl+Z in the View).
+    fn push_undo(&mut self) {
+        self.undo.push(self.ant.clone());
+        if self.undo.len() > 100 {
+            self.undo.remove(0);
         }
     }
 
     /// The ground-plane builder's button (View and Geometry tabs).
     fn radials_button(&mut self, ui: &mut egui::Ui) {
         if ui.button("⊕ Ground plane").on_hover_text("Add radials under a source").clicked() {
-            self.open_radials();
+            if self.ant.sources.is_empty() && self.tab == Tab::View && !self.ant.wires.is_empty() {
+                // the View: place the source by clicking a wire, then the dialog opens
+                self.view.draw = false;
+                self.view.place_source = true;
+                self.radials_after_source = true;
+                self.status = "Add a source first: click a wire where the feed goes.".into();
+            } else {
+                self.open_radials();
+            }
         }
     }
 
@@ -2507,6 +2564,7 @@ impl App {
                             if self.undo.len() > 100 {
                                 self.undo.remove(0);
                             }
+                            self.view.place_source = false;
                             self.status = msg;
                         }
                         Err(e) => d.problem = Some(e),

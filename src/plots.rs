@@ -391,6 +391,8 @@ pub struct ViewState {
     pub plane: DrawPlane,
     /// grid step for drawing (m); 0 = no grid snap
     pub snap: f64,
+    /// Placing sources: click a wire to put one there, click a source to remove it.
+    pub place_source: bool,
     /// the view's centre and size, frozen while drawing so the view holds still
     frame: Option<([f64; 3], f64)>,
     drag: Option<Drag>,
@@ -411,6 +413,7 @@ impl Default for ViewState {
             adding: true,
             plane: DrawPlane::Auto,
             snap: 0.1,
+            place_source: false,
             frame: None,
             drag: None,
         }
@@ -486,6 +489,10 @@ pub enum ViewEdit {
     SetEnds(Vec<(usize, bool)>, [f64; 3]),
     SetWire(usize, [f64; 3], [f64; 3]),
     AddWire([f64; 3], [f64; 3]),
+    /// put a source on this wire at this position (0 begin … 1 end)
+    AddSource(usize, f64),
+    /// take this source off
+    RemoveSource(usize),
 }
 
 pub(crate) fn heat(t: f32) -> Color32 {
@@ -583,7 +590,41 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
     if st.draw {
         draw_input(ui, &resp, ant, dz, ctr, sc, origin, (cy, sy, cp, sp), &proj, st, &mut edits);
     }
-    if resp.clicked() && !ui.input(|i| i.modifiers.shift) && !st.draw {
+    if st.place_source && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        st.place_source = false;
+    }
+    // placing a source: the wire point under the mouse, snapped to the wire's ends and
+    // centre when near them (a source sitting on another one is picked to remove it)
+    let at_src = |s: &Source| ant.wires.get(s.wire).map(|w| {
+        let (a, b) = wire_world(w);
+        proj([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * s.pos))
+    });
+    let place = if st.place_source && !st.draw {
+        resp.hover_pos().and_then(|m| {
+            if let Some(k) = ant.sources.iter().position(|s| at_src(s).is_some_and(|p| (p - m).length() < 9.0)) {
+                return Some(Err(k));
+            }
+            let (i, p, d) = pick(m)?;
+            if d >= 14.0 {
+                return None;
+            }
+            let (a, b) = wire_world(&ant.wires[i]);
+            let l = dist3(a, b);
+            let t = if l > 0.0 { dist3(a, p) / l } else { 0.0 };
+            let near = [0.0, 0.5, 1.0].into_iter().find(|&f| (proj([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * f)) - m).length() < 12.0);
+            Some(Ok((i, near.unwrap_or((t * 1000.0).round() / 1000.0))))
+        })
+    } else {
+        None
+    };
+    if st.place_source && resp.clicked() {
+        match place {
+            Some(Ok((i, f))) => edits.push(ViewEdit::AddSource(i, f)),
+            Some(Err(k)) => edits.push(ViewEdit::RemoveSource(k)),
+            None => {}
+        }
+    }
+    if resp.clicked() && !ui.input(|i| i.modifiers.shift) && !st.draw && !st.place_source {
         if let Some((_, p, d)) = resp.interact_pointer_pos().and_then(|m| pick(m)) {
             if d < 25.0 {
                 st.focus = Some(p);
@@ -808,6 +849,24 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
     if st.draw {
         draw_overlay(&painter, rect, ant, dz, &proj, st, resp.hover_pos());
     }
+    match place {
+        Some(Ok((i, f))) => {
+            let p = proj(at(&ant.wires[i], f));
+            let red = Color32::from_rgb(220, 30, 30);
+            painter.circle_filled(p, 5.0, Color32::from_rgba_unmultiplied(220, 30, 30, 110));
+            painter.circle_stroke(p, 9.0, Stroke::new(1.5, red));
+            painter.text(p + Vec2::new(12.0, -10.0), Align2::LEFT_BOTTOM, format!("source at {}", pos_label(i, f)), FontId::proportional(12.0), red);
+        }
+        Some(Err(k)) => {
+            if let Some(p) = at_src(&ant.sources[k]) {
+                let red = Color32::from_rgb(220, 30, 30);
+                painter.line_segment([p + Vec2::new(-7.0, -7.0), p + Vec2::new(7.0, 7.0)], Stroke::new(2.0, ink()));
+                painter.line_segment([p + Vec2::new(-7.0, 7.0), p + Vec2::new(7.0, -7.0)], Stroke::new(2.0, ink()));
+                painter.text(p + Vec2::new(12.0, -10.0), Align2::LEFT_BOTTOM, format!("click: remove source {}", k + 1), FontId::proportional(12.0), red);
+            }
+        }
+        None => {}
+    }
     if let (Some((i, _, _)), false) = (hover, st.draw && st.drag.is_some()) {
         let w = &ant.wires[i];
         let (a, b) = wire_world(w);
@@ -833,7 +892,9 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
         if let Some((_, about)) = port_wire_role(ant, i) {
             txt += &format!("\n{about}");
         }
-        txt += if st.draw && st.adding {
+        txt += if st.place_source && !st.draw {
+            "\nclick: put a source here (ends and centre snap)   click a source: remove it"
+        } else if st.draw && st.adding {
             "\ndrag from an end: new wire from there   right-click: edit"
         } else if st.draw {
             "\ndrag an end: change length (Shift: move it freely)   drag the wire: move it   right-click: edit"
@@ -856,7 +917,9 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
         let label = if len_m >= 1.0 { format!("{} m", len_m) } else if len_m >= 0.01 { format!("{} cm", (len_m * 100.0 * 1000.0).round() / 1000.0) } else { format!("{} mm", (len_m * 1000.0 * 1000.0).round() / 1000.0) };
         painter.text(Pos2::new(x0 + px / 2.0, y - 6.0), Align2::CENTER_BOTTOM, label, FontId::proportional(11.0), ink());
     }
-    let hint = if st.draw && st.adding {
+    let hint = if st.place_source && !st.draw {
+        "ADD SOURCE: click a wire to put a source there (its ends and centre snap)   click a source: remove it   Esc: done   drag: rotate   Ctrl+Z: undo"
+    } else if st.draw && st.adding {
         "NEW WIRE: drag to draw (from a wire end to join it)   Ctrl+drag: rotate   right-drag: move view   right-click a wire: edit   Ctrl+Z: undo"
     } else if st.draw {
         "ADJUST: drag an end: length (Shift: move freely)   drag a wire: move it   Ctrl+drag: rotate   right-drag: move view   right-click a wire: edit   Ctrl+Z: undo"

@@ -32,7 +32,9 @@ PVC, polyethylene or PTFE. **Remove all** takes it off again.
 ## Ground plane
 
 **Ground plane** (on the Geometry and View tabs) adds a fan of radials under a source. With no
-source yet it asks you to add one first. The dialog asks for:
+source yet, the View switches to source mode (see **Adding sources** on the View page): click a
+wire where the feed goes and the dialog opens for that source. The Geometry tab asks you to add a
+source first. The dialog asks for:
 
 - **Source**: which source the radials go under. Feed at a wire end (a vertical's base): a source in
   the middle of a wire can't be joined to the radials.
