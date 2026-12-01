@@ -396,6 +396,8 @@ pub struct ViewState {
     /// the view's centre and size, frozen while drawing so the view holds still
     frame: Option<([f64; 3], f64)>,
     drag: Option<Drag>,
+    /// the source being dragged along its wire (source mode)
+    src_drag: Option<usize>,
 }
 
 impl Default for ViewState {
@@ -416,6 +418,7 @@ impl Default for ViewState {
             place_source: false,
             frame: None,
             drag: None,
+            src_drag: None,
         }
     }
 }
@@ -493,6 +496,8 @@ pub enum ViewEdit {
     AddSource(usize, f64),
     /// take this source off
     RemoveSource(usize),
+    /// slide this source along its wire to this position
+    MoveSource(usize, f64),
 }
 
 pub(crate) fn heat(t: f32) -> Color32 {
@@ -511,7 +516,12 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
     painter.rect_filled(rect, 4.0, crate::theme::view_bg());
     painter.rect_stroke(rect, 4.0, Stroke::new(1.0, grid()), StrokeKind::Inside);
     let ctrl = ui.input(|i| i.modifiers.command);
-    if resp.dragged_by(egui::PointerButton::Primary) && (!st.draw || (ctrl && st.drag.is_none())) {
+    // (a drag that turns out to start on a source puts the view back, below)
+    let turned = (st.yaw, st.pitch);
+    if !st.place_source || st.draw {
+        st.src_drag = None;
+    }
+    if resp.dragged_by(egui::PointerButton::Primary) && (!st.draw || (ctrl && st.drag.is_none())) && st.src_drag.is_none() {
         let d = resp.drag_delta();
         st.yaw += d.x * 0.01;
         st.pitch = (st.pitch + d.y * 0.01).clamp(-1.55, 1.55);
@@ -599,20 +609,50 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
         let (a, b) = wire_world(w);
         proj([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * s.pos))
     });
-    let place = if st.place_source && !st.draw {
+    // where along wire `i` the mouse is, snapped to its ends and centre when near them
+    let along = |i: usize, m: Pos2| -> f64 {
+        let (a, b) = wire_world(&ant.wires[i]);
+        let (pa, pb) = (proj(a), proj(b));
+        let ab = pb - pa;
+        let l2 = ab.length_sq();
+        let t = if l2 > 0.0 { ((m - pa).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 } as f64;
+        let near = [0.0, 0.5, 1.0].into_iter().find(|&f| (proj([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * f)) - m).length() < 12.0);
+        near.unwrap_or((t * 1000.0).round() / 1000.0)
+    };
+    // dragging a source along its wire
+    if st.place_source && !st.draw {
+        if resp.drag_started_by(egui::PointerButton::Primary) {
+            let from = ui.input(|i| i.pointer.press_origin());
+            st.src_drag = from.and_then(|m| ant.sources.iter().position(|s| at_src(s).is_some_and(|p| (p - m).length() < 9.0)));
+            if st.src_drag.is_some() {
+                (st.yaw, st.pitch) = turned;
+                edits.push(ViewEdit::Begin);
+            }
+        }
+        if let Some(k) = st.src_drag {
+            match (ant.sources.get(k), resp.interact_pointer_pos()) {
+                (Some(s), Some(m)) if s.wire < ant.wires.len() && resp.dragged() => {
+                    let f = along(s.wire, m);
+                    if (f - s.pos).abs() > 1e-12 {
+                        edits.push(ViewEdit::MoveSource(k, f));
+                    }
+                    let p = at_src(&Source { pos: f, ..s.clone() }).unwrap_or(m);
+                    painter.text(p + Vec2::new(12.0, -10.0), Align2::LEFT_BOTTOM, format!("source {} at {}", k + 1, pos_label(s.wire, f)), FontId::proportional(12.0), Color32::from_rgb(220, 30, 30));
+                }
+                _ => st.src_drag = None,
+            }
+        }
+        if resp.drag_stopped() {
+            st.src_drag = None;
+        }
+    }
+    let place = if st.place_source && !st.draw && st.src_drag.is_none() {
         resp.hover_pos().and_then(|m| {
             if let Some(k) = ant.sources.iter().position(|s| at_src(s).is_some_and(|p| (p - m).length() < 9.0)) {
                 return Some(Err(k));
             }
-            let (i, p, d) = pick(m)?;
-            if d >= 14.0 {
-                return None;
-            }
-            let (a, b) = wire_world(&ant.wires[i]);
-            let l = dist3(a, b);
-            let t = if l > 0.0 { dist3(a, p) / l } else { 0.0 };
-            let near = [0.0, 0.5, 1.0].into_iter().find(|&f| (proj([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * f)) - m).length() < 12.0);
-            Some(Ok((i, near.unwrap_or((t * 1000.0).round() / 1000.0))))
+            let (i, _, d) = pick(m)?;
+            (d < 14.0).then(|| Ok((i, along(i, m))))
         })
     } else {
         None
@@ -862,7 +902,7 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
                 let red = Color32::from_rgb(220, 30, 30);
                 painter.line_segment([p + Vec2::new(-7.0, -7.0), p + Vec2::new(7.0, 7.0)], Stroke::new(2.0, ink()));
                 painter.line_segment([p + Vec2::new(-7.0, 7.0), p + Vec2::new(7.0, -7.0)], Stroke::new(2.0, ink()));
-                painter.text(p + Vec2::new(12.0, -10.0), Align2::LEFT_BOTTOM, format!("click: remove source {}", k + 1), FontId::proportional(12.0), red);
+                painter.text(p + Vec2::new(12.0, -10.0), Align2::LEFT_BOTTOM, format!("drag: slide source {} along its wire   click: remove it", k + 1), FontId::proportional(12.0), red);
             }
         }
         None => {}
@@ -893,7 +933,7 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
             txt += &format!("\n{about}");
         }
         txt += if st.place_source && !st.draw {
-            "\nclick: put a source here (ends and centre snap)   click a source: remove it"
+            "\nclick: put a source here (ends and centre snap)   drag a source: slide it   click a source: remove it"
         } else if st.draw && st.adding {
             "\ndrag from an end: new wire from there   right-click: edit"
         } else if st.draw {
@@ -918,7 +958,7 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
         painter.text(Pos2::new(x0 + px / 2.0, y - 6.0), Align2::CENTER_BOTTOM, label, FontId::proportional(11.0), ink());
     }
     let hint = if st.place_source && !st.draw {
-        "ADD SOURCE: click a wire to put a source there (its ends and centre snap)   click a source: remove it   Esc: done   drag: rotate   Ctrl+Z: undo"
+        "ADD SOURCE: click a wire to put a source there (its ends and centre snap)   drag a source: slide it along its wire   click a source: remove it   Esc: done   drag: rotate   Ctrl+Z: undo"
     } else if st.draw && st.adding {
         "NEW WIRE: drag to draw (from a wire end to join it)   Ctrl+drag: rotate   right-drag: move view   right-click a wire: edit   Ctrl+Z: undo"
     } else if st.draw {

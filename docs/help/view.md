@@ -32,7 +32,8 @@ new results.
 
 **● Add source** turns on source mode. Hover a wire and a red marker shows where the source would
 go, with its position (w1b, w1c, w1p31.5…). Near a wire's ends or centre the marker snaps to them.
-Click to put the source there. Click an existing source to remove it. Press **Esc** or the
+Click to put the source there. Drag an existing source to slide it along its wire (the ends and
+centre snap here too); click it to remove it. Press **Esc** or the
 button again when done. New sources are 1 V voltage sources; change them on the Geometry tab.
 **Undo** takes back each change.
 

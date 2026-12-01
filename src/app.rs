@@ -2339,6 +2339,7 @@ impl App {
                 if let Some(a) = self.undo.pop() {
                     self.ant = a;
                     self.wire_edit = None;
+                    self.status = "Undone".into();
                 }
             }
         });
@@ -2435,6 +2436,12 @@ impl App {
                         if let Some(d) = self.radials.as_mut() {
                             d.spec.source = self.ant.sources.len() - 1;
                         }
+                    }
+                }
+                ViewEdit::MoveSource(k, pos) => {
+                    if let Some(s) = self.ant.sources.get_mut(k) {
+                        s.pos = pos;
+                        self.status = format!("Source {} at {}", k + 1, pos_label(s.wire, pos));
                     }
                 }
                 ViewEdit::RemoveSource(k) => {
