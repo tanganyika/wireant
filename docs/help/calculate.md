@@ -5,10 +5,10 @@ The Calculate tab works out the antenna at one frequency.
 ## Settings
 
 - **Frequency (MHz)**: the frequency for this calculation.
-- **Engine**: which calculation method to use. See [Engines](engines.md).
+- **Engine** (advanced mode): which calculation method to use. See [Engines](engines.md).
 - **Ground**, **Wire material**, **Rear range for F/B** and **SWR reference**: the same settings as on
   the [Geometry](geometry.md) tab, repeated here for convenience.
-- **Threads**: how many processor threads to use. All of them is fastest.
+- **Threads** (advanced mode): how many processor threads to use. All of them is fastest.
 
 Press **Calculate**, or use the ▶ Calculate button on the View, Far field and 3D pattern tabs.
 While it works, a bar counts the pattern directions (with NEC-2, its two runs); **Stop** ends it

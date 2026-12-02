@@ -149,6 +149,8 @@ pub struct App {
     tab: Tab,
     threads: usize,
     max_threads: usize,
+    /// File → Preferences → Advanced mode: shows the engine, threads and segmentation controls.
+    advanced: bool,
     calc: Option<FullResult>,
     /// The antenna `calc` was calculated for, and the one a running calculation is for:
     /// the View tab only draws a result's mesh and currents while the geometry still matches.
@@ -324,6 +326,7 @@ impl App {
             tab: tab.unwrap_or(Tab::Geometry),
             threads: max_threads,
             max_threads,
+            advanced: crate::settings::get().advanced,
             calc: None,
             calc_ant: None,
             calc_for: None,
@@ -375,7 +378,7 @@ impl App {
             radials_last: None,
             radials_after_source: false,
         };
-        if let Some(e) = crate::settings::get().default_engine.filter(|e| crate::nec::engine_available(*e)) {
+        if let Some(e) = crate::settings::get().start_engine().filter(|e| crate::nec::engine_available(*e)) {
             app.ant.engine = e;
         }
         match std::env::var("WIREANT_ENGINE").map(|v| v.to_ascii_lowercase()).as_deref() {
@@ -385,6 +388,7 @@ impl App {
             Ok("external") if crate::nec::engine_available(Engine::External) => app.ant.engine = Engine::External,
             _ => {}
         }
+        app.apply_mode();
         // test hook: WIREANT_PREFS=1 starts with File → Preferences open
         if std::env::var_os("WIREANT_PREFS").is_some() {
             app.open_prefs();
@@ -458,6 +462,16 @@ impl App {
         app
     }
 
+    /// Outside advanced mode the hidden engine and thread settings keep their defaults: the
+    /// Galerkin engine and every processor thread.
+    fn apply_mode(&mut self) {
+        if self.advanced {
+            return;
+        }
+        self.ant.engine = Engine::Galerkin;
+        self.threads = self.max_threads;
+    }
+
     fn reset_sweep_band(&mut self) {
         let f = self.ant.freq_mhz;
         self.sweep_f0 = (f * 0.97 * 1000.0).round() / 1000.0;
@@ -500,6 +514,7 @@ impl App {
         }
         self.ant = a;
         self.ant.engine = engine;
+        self.apply_mode();
         self.calc = None;
         self.sweep = None;
         self.history.clear();
@@ -860,8 +875,9 @@ impl App {
                     ui.close();
                     self.save_report();
                 }
-                // only when there is an external NEC program to compare with
-                if crate::nec::engine_available(Engine::External)
+                // only in advanced mode, when there is an external NEC program to compare with
+                if self.advanced
+                    && crate::nec::engine_available(Engine::External)
                     && ui
                         .add_enabled(!self.busy(), egui::Button::new("Engine comparison report (PDF)…"))
                         .on_hover_text("This antenna calculated with Galerkin and with your external NEC program, side by side: impedance, SWR, gain, F/B, patterns and a sweep")
@@ -1062,6 +1078,9 @@ impl App {
         let mut test = false;
         egui::Window::new("Preferences").collapsible(false).resizable(false).open(&mut open).show(ctx, |ui| {
             ui.set_max_width(560.0);
+            ui.checkbox(&mut p.s.advanced, "Advanced mode")
+                .on_hover_text("Shows the engine choices, the external NEC program and the thread counts. Off, wireant uses the Galerkin engine on every processor thread.");
+            ui.add_space(8.0);
             ui.heading("Start-up");
             ui.horizontal(|ui| {
                 ui.label("Start with:");
@@ -1070,12 +1089,14 @@ impl App {
             });
             ui.checkbox(&mut p.s.calc_on_open, "Calculate antenna files when opened")
                 .on_hover_text("Each time an antenna file is opened, at start-up or with File → Open, go to the Calculate tab and calculate it");
-            ui.horizontal(|ui| {
-                ui.label("Engine:");
-                let mut e = p.s.default_engine.unwrap_or(Engine::Galerkin);
-                engine_pick(ui, "pref_engine", &mut e);
-                p.s.default_engine = Some(e);
-            });
+            if p.s.advanced {
+                ui.horizontal(|ui| {
+                    ui.label("Engine:");
+                    let mut e = p.s.default_engine.unwrap_or(Engine::Galerkin);
+                    engine_pick(ui, "pref_engine", &mut e);
+                    p.s.default_engine = Some(e);
+                });
+            }
             ui.add_space(8.0);
             ui.heading("Appearance");
             ui.horizontal(|ui| {
@@ -1086,60 +1107,62 @@ impl App {
                     }
                 }
             });
-            ui.add_space(8.0);
-            ui.heading("External NEC program");
-            ui.label("Your own copy of NEC-4, NEC-5 or another NEC program, used as Engine → External NEC. Each calculation writes the same card deck as for NEC-2 to in.nec in a temporary folder, runs the program there, and reads its report from out.txt, any other file it writes, or what it prints.");
-            ui.add_space(4.0);
-            egui::Grid::new("prefs_nec").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-                ui.label("Program:");
-                ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut p.s.nec_path).desired_width(380.0).hint_text("path to the NEC program"));
-                    if ui.button("Browse…").clicked() {
-                        if let Some(f) = rfd::FileDialog::new().set_title("NEC program").pick_file() {
-                            p.s.nec_path = f.display().to_string();
+            if p.s.advanced {
+                ui.add_space(8.0);
+                ui.heading("External NEC program");
+                ui.label("Your own copy of NEC-4, NEC-5 or another NEC program, used as Engine → External NEC. Each calculation writes the same card deck as for NEC-2 to in.nec in a temporary folder, runs the program there, and reads its report from out.txt, any other file it writes, or what it prints.");
+                ui.add_space(4.0);
+                egui::Grid::new("prefs_nec").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
+                    ui.label("Program:");
+                    ui.horizontal(|ui| {
+                        ui.add(egui::TextEdit::singleline(&mut p.s.nec_path).desired_width(380.0).hint_text("path to the NEC program"));
+                        if ui.button("Browse…").clicked() {
+                            if let Some(f) = rfd::FileDialog::new().set_title("NEC program").pick_file() {
+                                p.s.nec_path = f.display().to_string();
+                            }
                         }
+                    });
+                    ui.end_row();
+                    ui.label("Arguments:");
+                    ui.add(egui::TextEdit::singleline(&mut p.s.nec_args).desired_width(380.0).hint_text(crate::settings::DEFAULT_NEC_ARGS))
+                        .on_hover_text("{in} and {out} become the input and output file names (in.nec, out.txt), e.g. \"{in} {out}\" or \"-i{in} -o{out}\". Leave empty for a program that asks for the names.");
+                    ui.end_row();
+                    ui.label("");
+                    ui.checkbox(&mut p.s.nec_stdin, "Type the file names when the program asks for them");
+                    ui.end_row();
+                    ui.label("Runs at once:");
+                    ui.horizontal(|ui| {
+                        ui.add(crate::num::Num::new(&mut p.s.nec_jobs).range(0..=256));
+                        ui.label("in sweeps and the optimizer (0 = one per processor thread)");
+                    });
+                    ui.end_row();
+                });
+                if !p.s.nec_path.trim().is_empty() && !std::path::Path::new(p.s.nec_path.trim()).is_file() {
+                    ui.colored_label(Color32::from_rgb(180, 60, 40), "That program wasn't found.");
+                }
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    let ready = p.s.external_ready() && p.test.is_none();
+                    if ui.add_enabled(ready, egui::Button::new("Save and test")).on_hover_text("Saves these settings and calculates the half-wave dipole example with the external program").clicked() {
+                        test = true;
+                    }
+                    if p.test.is_some() {
+                        ui.spinner();
+                        ui.label("Running…");
                     }
                 });
-                ui.end_row();
-                ui.label("Arguments:");
-                ui.add(egui::TextEdit::singleline(&mut p.s.nec_args).desired_width(380.0).hint_text(crate::settings::DEFAULT_NEC_ARGS))
-                    .on_hover_text("{in} and {out} become the input and output file names (in.nec, out.txt), e.g. \"{in} {out}\" or \"-i{in} -o{out}\". Leave empty for a program that asks for the names.");
-                ui.end_row();
-                ui.label("");
-                ui.checkbox(&mut p.s.nec_stdin, "Type the file names when the program asks for them");
-                ui.end_row();
-                ui.label("Runs at once:");
-                ui.horizontal(|ui| {
-                    ui.add(crate::num::Num::new(&mut p.s.nec_jobs).range(0..=256));
-                    ui.label("in sweeps and the optimizer (0 = one per processor thread)");
-                });
-                ui.end_row();
-            });
-            if !p.s.nec_path.trim().is_empty() && !std::path::Path::new(p.s.nec_path.trim()).is_file() {
-                ui.colored_label(Color32::from_rgb(180, 60, 40), "That program wasn't found.");
-            }
-            ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                let ready = p.s.external_ready() && p.test.is_none();
-                if ui.add_enabled(ready, egui::Button::new("Save and test")).on_hover_text("Saves these settings and calculates the half-wave dipole example with the external program").clicked() {
-                    test = true;
+                if !p.test_msg.is_empty() {
+                    ui.label(&p.test_msg);
                 }
-                if p.test.is_some() {
-                    ui.spinner();
-                    ui.label("Running…");
+                let last = crate::nec::external_last_dir();
+                if last.is_dir() {
+                    ui.horizontal(|ui| {
+                        ui.label(format!("Last run's input and output: {}", last.display()));
+                        if ui.small_button("Open folder").clicked() {
+                            open_in_viewer(&last);
+                        }
+                    });
                 }
-            });
-            if !p.test_msg.is_empty() {
-                ui.label(&p.test_msg);
-            }
-            let last = crate::nec::external_last_dir();
-            if last.is_dir() {
-                ui.horizontal(|ui| {
-                    ui.label(format!("Last run's input and output: {}", last.display()));
-                    if ui.small_button("Open folder").clicked() {
-                        open_in_viewer(&last);
-                    }
-                });
             }
             ui.separator();
             ui.horizontal(|ui| {
@@ -1178,6 +1201,10 @@ impl App {
                 }
                 ctx.request_repaint();
             });
+        }
+        if save || test {
+            self.advanced = p.s.advanced;
+            self.apply_mode();
         }
         if close || !open {
             self.prefs = None;
@@ -1591,7 +1618,7 @@ impl App {
                     self.ant.lines.push(TLine::new(0, 0.5, b, 0.5));
                 }
             }, |ui| {
-                ui.label(RichText::new("feed lines, phasing lines and stubs — Galerkin and NEC-2 engines").weak());
+                ui.label(RichText::new(format!("feed lines, phasing lines and stubs{}", if self.advanced { " — Galerkin and NEC-2 engines" } else { "" })).weak());
                 if self.ant.lines.iter().any(|t| t.transformer.is_none()) {
                     let mut del = None;
                     egui::Grid::new("lines").striped(!phone).show(ui, |ui| {
@@ -1647,7 +1674,7 @@ impl App {
                     self.ant.plates.push(Plate::new([-l / 2.0, -l / 2.0, 0.0], [l, 0.0, 0.0], [0.0, l, 0.0]));
                 }
             }, |ui| {
-                ui.label(RichText::new("flat conducting plates (reflectors, ground screens); a wire ending on a plate connects to it — Galerkin engine").weak());
+                ui.label(RichText::new(format!("flat conducting plates (reflectors, ground screens); a wire ending on a plate connects to it{}", if self.advanced { " — Galerkin engine" } else { "" })).weak());
                 if !self.ant.plates.is_empty() {
                     let mut del = None;
                     egui::Grid::new("plates").striped(!phone).show(ui, |ui| {
@@ -1756,7 +1783,7 @@ impl App {
 
     /// Transformers (baluns and ununs): lines with a transformer in place of the line.
     fn transformers(&mut self, ui: &mut egui::Ui, nw: usize) {
-        ui.label(RichText::new("baluns and ununs: the feed goes into the primary, the antenna is on the secondary — Galerkin and NEC-2 engines").weak());
+        ui.label(RichText::new(format!("baluns and ununs: the feed goes into the primary, the antenna is on the secondary{}", if self.advanced { " — Galerkin and NEC-2 engines" } else { "" })).weak());
         if !self.ant.lines.iter().any(|t| t.transformer.is_some()) {
             return;
         }
@@ -1861,18 +1888,22 @@ impl App {
             ui.label("Frequency (MHz)");
             ui.add(crate::num::Num::new(&mut self.ant.freq_mhz).speed(0.01).range(0.01..=30000.0).max_decimals(4));
             ui.end_row();
-            ui.label("Engine");
-            engine_pick(ui, "eng_calc", &mut self.ant.engine);
-            ui.end_row();
+            if self.advanced {
+                ui.label("Engine");
+                engine_pick(ui, "eng_calc", &mut self.ant.engine);
+                ui.end_row();
+            }
         });
         if let Some(n) = ground_controls(ui, &mut self.ant) {
             self.status = n;
         }
-        ui.add_space(6.0);
-        ui.horizontal(|ui| {
-            ui.label("Threads");
-            ui.add(egui::Slider::new(&mut self.threads, 1..=self.max_threads));
-        });
+        if self.advanced {
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.label("Threads");
+                ui.add(egui::Slider::new(&mut self.threads, 1..=self.max_threads));
+            });
+        }
     }
 
     fn calc_button(&mut self, ui: &mut egui::Ui) {
@@ -2208,10 +2239,12 @@ impl App {
             ui.label("points");
             ui.add(crate::num::Num::new(&mut self.sweep_steps).range(2..=2001));
             ui.checkbox(&mut self.sweep_gain, "Gain and F/B (slower)");
-            ui.label("Engine");
-            engine_pick(ui, "eng_sweep", &mut self.ant.engine);
-            ui.label("Threads");
-            ui.add(egui::Slider::new(&mut self.threads, 1..=self.max_threads));
+            if self.advanced {
+                ui.label("Engine");
+                engine_pick(ui, "eng_sweep", &mut self.ant.engine);
+                ui.label("Threads");
+                ui.add(egui::Slider::new(&mut self.threads, 1..=self.max_threads));
+            }
             if ui.add_enabled(!self.busy(), egui::Button::new(RichText::new("▶ Run sweep").strong())).clicked() {
                 self.start_sweep(ui.ctx());
             }
@@ -2799,9 +2832,11 @@ impl App {
             ui.label("Most steps");
             ui.add(crate::num::Num::new(&mut self.goals.max_iter).range(1..=1000));
             ui.end_row();
-            ui.label("Threads");
-            ui.add(egui::Slider::new(&mut self.threads, 1..=self.max_threads));
-            ui.end_row();
+            if self.advanced {
+                ui.label("Threads");
+                ui.add(egui::Slider::new(&mut self.threads, 1..=self.max_threads));
+                ui.end_row();
+            }
         });
         ui.label(format!("At {:.3} MHz, SWR against {:.0} Ω.", self.ant.freq_mhz, self.ant.z0));
         ui.add_space(6.0);
@@ -3339,6 +3374,7 @@ impl eframe::App for App {
                 });
             }
         }
+        self.apply_mode();
         let title = format!(
             "{}{} — wireant",
             self.ant.name,
@@ -3353,8 +3389,10 @@ impl eframe::App for App {
         }
         egui::Panel::bottom("status").show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("⚙ {} / {} threads", self.threads, self.max_threads)).color(Color32::from_rgb(60, 90, 160)));
-                ui.separator();
+                if self.advanced {
+                    ui.label(RichText::new(format!("⚙ {} / {} threads", self.threads, self.max_threads)).color(Color32::from_rgb(60, 90, 160)));
+                    ui.separator();
+                }
                 ui.add(egui::Label::new(&self.status).truncate());
             });
         });

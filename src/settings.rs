@@ -39,13 +39,16 @@ pub struct Settings {
     pub terrain_radius_km: f64,
     /// "light", "dark", or empty to follow the system.
     pub theme: String,
+    /// Advanced mode: shows the engine choices, the external NEC program and the thread counts.
+    /// Off, they are hidden and keep their defaults (Galerkin, every processor thread).
+    pub advanced: bool,
 }
 
 pub const DEFAULT_NEC_ARGS: &str = "{in} {out}";
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { last_dir: None, last_file: None, open_last: false, calc_on_open: false, default_engine: None, nec_path: String::new(), nec_args: DEFAULT_NEC_ARGS.into(), nec_stdin: false, nec_jobs: 0, locator: String::new(), x_bearing: 0.0, site: String::new(), terrain_bearings: 36, terrain_radius_km: 5.0, theme: String::new() }
+        Settings { last_dir: None, last_file: None, open_last: false, calc_on_open: false, default_engine: None, nec_path: String::new(), nec_args: DEFAULT_NEC_ARGS.into(), nec_stdin: false, nec_jobs: 0, locator: String::new(), x_bearing: 0.0, site: String::new(), terrain_bearings: 36, terrain_radius_km: 5.0, theme: String::new(), advanced: false }
     }
 }
 
@@ -72,6 +75,7 @@ pub fn engine_from_key(s: &str) -> Option<Engine> {
 impl Settings {
     pub fn parse(text: &str) -> Settings {
         let mut s = Settings::default();
+        let mut saw_advanced = false;
         for line in text.lines() {
             let Some((k, v)) = line.split_once('=') else { continue };
             match k.trim() {
@@ -90,8 +94,17 @@ impl Settings {
                 "terrain_bearings" => s.terrain_bearings = v.trim().parse().ok().filter(|&n: &usize| (1..=360).contains(&n)).unwrap_or(36),
                 "terrain_radius_km" => s.terrain_radius_km = v.trim().parse().ok().filter(|&r: &f64| r > 0.0 && r <= 30.0).unwrap_or(5.0),
                 "theme" => s.theme = v.trim().to_ascii_lowercase(),
+                "advanced" => {
+                    saw_advanced = true;
+                    s.advanced = v.trim() == "1" || v.trim().eq_ignore_ascii_case("true");
+                }
                 _ => {}
             }
+        }
+        // a settings file from before advanced mode: keep the engines on show for anyone who
+        // chose another start-up engine or set up an external NEC program
+        if !saw_advanced {
+            s.advanced = s.default_engine.is_some_and(|e| e != Engine::Galerkin) || !s.nec_path.is_empty();
         }
         s
     }
@@ -123,7 +136,13 @@ impl Settings {
         if !self.theme.is_empty() {
             t += &format!("theme={}\n", self.theme);
         }
+        t += &format!("advanced={}\n", self.advanced as u8);
         t
+    }
+
+    /// The engine to start with: the chosen one in advanced mode, otherwise none (Galerkin).
+    pub fn start_engine(&self) -> Option<Engine> {
+        self.default_engine.filter(|_| self.advanced)
     }
 
     /// Whether an external NEC program has been set and exists.
@@ -194,6 +213,7 @@ mod tests {
             terrain_bearings: 72,
             terrain_radius_km: 8.5,
             theme: "dark".into(),
+            advanced: true,
         };
         assert_eq!(Settings::parse(&s.format()), s);
         // the old file held only last_dir
@@ -202,5 +222,11 @@ mod tests {
         assert_eq!(old.nec_args, DEFAULT_NEC_ARGS);
         assert!(!old.open_last);
         assert!(!old.calc_on_open);
+        assert!(!old.advanced);
+        // older files that used the other engines turn advanced mode on; an explicit choice wins
+        assert!(Settings::parse("default_engine=nec2\n").advanced);
+        assert!(Settings::parse("nec_path=/opt/nec5/nec5\n").advanced);
+        assert!(!Settings::parse("default_engine=galerkin\nnec_path=\n").advanced);
+        assert!(!Settings::parse("default_engine=nec2\nadvanced=0\n").advanced);
     }
 }

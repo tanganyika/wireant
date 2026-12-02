@@ -1,7 +1,8 @@
 # Engines
 
 The engine is the method used to calculate the antenna. Choose it under **Calculate → Engine**,
-or set the start-up engine in **File → Preferences**. All engines give the same results for a
+or set the start-up engine in **File → Preferences**. The engine choices appear in advanced mode
+(**File → Preferences → Advanced mode**); otherwise wireant uses Galerkin. All engines give the same results for a
 simple antenna in free space. They differ over real ground and in what they can model.
 
 - **Galerkin** (the default): the built-in solver. It handles real ground fully, wires in the ground,

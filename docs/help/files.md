@@ -39,13 +39,17 @@ vertical, a ground plane, a quad and an end-fed half wave with a 49:1 unun and c
 
 **File → Preferences** sets:
 
+- **Advanced mode**, off at first. Off, wireant uses the Galerkin engine on every processor thread
+  and hides the engine choices, the external NEC program and the thread counts. Turn it on to see
+  and change them. The choice is remembered. If you chose another start-up engine or set up an
+  external NEC program in an earlier version, it starts on.
 - What to **start with**: a blank antenna, or the antenna you last opened or saved.
   A file named on the command line is opened instead either way.
 - **Calculate antenna files when opened**: each time an antenna file is opened, at start-up
   or with **File → Open**, go to the Calculate tab and calculate it. Examples and
   **File → New** aren't calculated.
-- The **engine** used when the program starts.
-- The **External NEC program**. See [Engines](engines.md).
+- The **engine** used when the program starts (advanced mode).
+- The **External NEC program** (advanced mode). See [Engines](engines.md).
 
 The folder you last opened or saved in is remembered as well. Settings are kept in:
 

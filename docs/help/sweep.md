@@ -7,7 +7,7 @@ The Frequency sweep tab calculates the antenna at many frequencies and plots the
 - **points**: how many frequencies to calculate, spread evenly over the range.
 - **Gain and F/B (slower)**: also work out the gain and front-to-back ratio at each frequency. Without
   it, only the impedance and SWR are calculated, which is quicker.
-- **Engine** and **Threads**: as on the Calculate tab.
+- **Engine** and **Threads** (advanced mode): as on the Calculate tab.
 
 Press **Run sweep**. A bar counts the frequencies done, with the time so far and roughly how long
 is left; **Stop** ends the sweep. Three plots appear:

@@ -22,8 +22,8 @@ struct Server {
 
 pub fn run() -> std::io::Result<()> {
     let mut ant = Antenna::example(0);
-    // the program's default engine (File → Preferences), then WIREANT_ENGINE
-    let pick = std::env::var("WIREANT_ENGINE").ok().and_then(|v| crate::settings::engine_from_key(&v)).or(crate::settings::get().default_engine);
+    // the program's default engine (File → Preferences, advanced mode), then WIREANT_ENGINE
+    let pick = std::env::var("WIREANT_ENGINE").ok().and_then(|v| crate::settings::engine_from_key(&v)).or(crate::settings::get().start_engine());
     if let Some(e) = pick.filter(|e| crate::nec::engine_available(*e)) {
         ant.engine = e;
     }

@@ -438,7 +438,11 @@ pub fn match_window(ctx: &egui::Context, st: &mut ToolsState, have_last: bool) -
             ui.label(RichText::new(what).small().color(Color32::GRAY));
         });
         ui.label(
-            RichText::new("Matches the impedance entered above, so use \"From last calculation\" first. L networks and lines need the Galerkin or NEC-2 engine.")
+            RichText::new(if crate::settings::get().advanced {
+                "Matches the impedance entered above, so use \"From last calculation\" first. L networks and lines need the Galerkin or NEC-2 engine."
+            } else {
+                "Matches the impedance entered above, so use \"From last calculation\" first."
+            })
                 .small()
                 .color(Color32::GRAY),
         );
