@@ -9,6 +9,9 @@
   copies, `TL` lines and `SM`/`SC` plates.
 - **EZNEC** `.ez` files.
 
+[Coming from MMANA-GAL, EZNEC or 4nec2](coming-from.md) lists what to check after opening
+another program's file.
+
 **Save** writes the antenna back to its file in the same format. **Save as…** chooses the format
 from the file name's ending (`.maa`, `.nec` or `.ez`); without one, it saves `.maa`. **Save as EZNEC** and **Save as NEC** export directly.
 
@@ -39,10 +42,16 @@ vertical, a ground plane, a quad and an end-fed half wave with a 49:1 unun and c
 
 **File → Preferences** sets:
 
-- **Advanced mode**, off at first. Off, wireant uses the Galerkin engine on every processor thread
-  and hides the engine choices, the external NEC program and the thread counts. Turn it on to see
-  and change them. The choice is remembered. If you chose another start-up engine or set up an
-  external NEC program in an earlier version, it starts on.
+- **Advanced mode**, off at first. Off, wireant always uses the Galerkin engine (see
+  [Engines](engines.md)) on every processor thread, which suits nearly every antenna. Turn it on
+  to compare with other programs or to use your own NEC. Turning it off goes back to Galerkin on
+  all threads. The choice is remembered. If you chose another start-up engine or set up an
+  external NEC program in an earlier version, it starts on. Advanced mode shows:
+  - the **Engine** choice on the Calculate and Sweep tabs, and the start-up engine below;
+  - **Threads** sliders on the Calculate, Sweep and Optimizer tabs, and the thread count in the
+    status bar;
+  - the **External NEC program** settings below, and **Tools → Engine comparison report** once
+    an external NEC program is set up.
 - What to **start with**: a blank antenna, or the antenna you last opened or saved.
   A file named on the command line is opened instead either way.
 - **Calculate antenna files when opened**: each time an antenna file is opened, at start-up

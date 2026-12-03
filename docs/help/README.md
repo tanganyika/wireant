@@ -14,3 +14,4 @@ tab you are on.
 - [Ground](ground.md)
 - [Engines](engines.md)
 - [Files and preferences](files.md)
+- [Coming from MMANA-GAL, EZNEC or 4nec2](coming-from.md)
