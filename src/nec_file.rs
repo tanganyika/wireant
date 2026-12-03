@@ -470,7 +470,19 @@ pub fn parse(text: &str, file_name: &str) -> Result<Imported, String> {
                 }
             }
             "GE" => ge = int(0)?,
-            "GN" => gn = Some((int(0)?, num(4)?, num(5)?)),
+            "GN" => {
+                gn = Some((int(0)?, num(4)?, num(5)?));
+                // NRADL > 0: NEC-2's radial ground screen (F3 its radius, F4 the wires' radius)
+                let nradl = int(1)?;
+                if nradl > 0 && int(0)? != -1 {
+                    warn.push(format!(
+                        "line {}: the GN card's radial ground screen ({nradl} radials, {} m long, {} mm radius) isn't modelled. Add the radials as wires instead (Ground plane on the Geometry tab).",
+                        ln + 1,
+                        num(6)?,
+                        num(7)? * 1000.0
+                    ));
+                }
+            }
             // second medium: εr, σ, CLT, CHT (linear along +X unless a CM line says more)
             "GD" => gd = Some((num(4)?, num(5)?, num(6)?, num(7)?)),
             "EX" => {
@@ -1100,6 +1112,18 @@ mod tests {
             }
             assert_eq!(b, a, "{}", a.name);
         }
+    }
+
+    #[test]
+    fn radial_ground_screen_is_reported() {
+        let deck = |gn: &str| format!("CM x\nCE\nGW 1 21 0 0 0 0 0 10 0.001\nGE 1\n{gn}\nEX 0 1 1 0 1 0\nFR 0 1 0 0 7.1 0\nEN\n");
+        let r = parse(&deck("GN 0 8 0 0 13 0.005 10.3 0.0008"), "x").unwrap();
+        assert_eq!(r.ant.ground.kind, GroundKind::Real);
+        let w = r.warnings.iter().find(|w| w.contains("radial ground screen")).expect("a note about the screen");
+        assert!(w.contains("8 radials") && w.contains("10.3 m") && w.contains("0.8 mm"), "{w}");
+        // no screen, no note
+        let r = parse(&deck("GN 2 0 0 0 13 0.005"), "x").unwrap();
+        assert!(!r.warnings.iter().any(|w| w.contains("radial")), "{:?}", r.warnings);
     }
 
     #[test]
