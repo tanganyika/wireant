@@ -1,0 +1,30 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Sat, 05 Dec 2026 07:50:07 +0000
+Description: wireant wire antenna modelling
+Label: wireant
+Origin: wireant
+Suite: stable
+MD5Sum:
+ 7f85b8dfd9f4ac914f2c5d6d6943dbaf             3096 main/binary-amd64/Packages
+ 66d4a774a9032b23f4aa0df36ad86e95             1088 main/binary-amd64/Packages.gz
+SHA1:
+ 2fb911d18cf57d726b2d3c4f3b75139c8c2fd8b4             3096 main/binary-amd64/Packages
+ 74089796e77dd3e05cd0fae06b0ba25dac79fb87             1088 main/binary-amd64/Packages.gz
+SHA256:
+ cc7f5e943637a8fbd859d2823787f957e5dd03c742db261db5c4244d90ba254b             3096 main/binary-amd64/Packages
+ 2e9848090ad45cdeeff41be19f9d3b37f0542e9ffe21f6629ef1d1cb5e2aa5c0             1088 main/binary-amd64/Packages.gz
+SHA512:
+ 5dc39c3ac653e5877bfe4c165ceaf96e6a5d9c1481038887216be1acbe4d29c792541dcce24afdd8e154d64c2fbe6cd7063741980317b49a7d7e08b2abb52f27             3096 main/binary-amd64/Packages
+ 5fc38f0a700828edfd7b8bd29354bad284283d75552f2e72348fef42638cfa6a3189077c3c96f9d2e25361d364f5dc3c28c222fe6b61817c1b5b823c7f70a6e1             1088 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQQKSSKAUolLtyZRtyudT4rYBCO0rAUCaxPCLwAKCRCdT4rYBCO0
+rBJLAQD2ppZQk8+nFJVB8g8FHd3wsSP+9NiNm3mAt4GmE8zfagEAkMi2x1eZYoS8
+I8cth2kIjPM07mqOpx6s4CxO+2+/RgQ=
+=L9EO
+-----END PGP SIGNATURE-----

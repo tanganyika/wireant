@@ -1,0 +1,63 @@
+Package: wireant
+Architecture: amd64
+Version: 0.12.4
+Priority: optional
+Section: hamradio
+Maintainer: wireant <https://github.com/tanganyika/wireant/issues>
+Installed-Size: 30836
+Depends: libc6 (>= 2.30), libgl1, libegl1, libxkbcommon0, libx11-6, libxcursor1, libxrandr2, libxi6
+Recommends: libxkbcommon-x11-0, libwayland-client0, libvulkan1, xdg-desktop-portal
+Filename: pool/main/wireant_0.12.4_amd64.deb
+Size: 9150168
+MD5sum: 57ba56aa0ad2d62ecf506e4c8f5a6f1c
+SHA1: a99f520da4689a4210b6ed6915de1e218f08a630
+SHA256: a73089c66538a3789485a551f46eccb76a05bd7b28ccac1f1bad646c9efe5f43
+SHA512: 49ac954a398e0629a8817f9e5c6bbc0cfc3d606b7c9f6c1c2dad91a6487164d01473239281ad9fe12a150719afc7cf20f4e1b5ef079caab504b4c544cb771aea
+Homepage: https://github.com/tanganyika/wireant
+Description: Model wire antennas (MININEC, Galerkin and NEC-2 engines)
+ Desktop program for modelling wire antennas: impedance, SWR, gain and
+ radiation patterns, frequency sweeps and an optimizer. Reads and writes
+ MMANA (.maa), NEC (.nec) and EZNEC (.ez) files.
+
+Package: wireant
+Architecture: amd64
+Version: 0.12.6
+Priority: optional
+Section: hamradio
+Maintainer: wireant <https://github.com/tanganyika/wireant/issues>
+Installed-Size: 30856
+Depends: libc6 (>= 2.30), libgl1, libegl1, libxkbcommon0, libx11-6, libxcursor1, libxrandr2, libxi6
+Recommends: libxkbcommon-x11-0, libwayland-client0, libvulkan1, xdg-desktop-portal
+Filename: pool/main/wireant_0.12.6_amd64.deb
+Size: 9157212
+MD5sum: 59d9f1c4d0ae17d3179e32e87dd631ea
+SHA1: 5f3a131f41aed3d6a71c5e6ac762a0897fd5037e
+SHA256: ed3258b18af0e07d647ade18f2cd76d962b615155d9570e56f6c945e798317e2
+SHA512: 373381108375ac4a284307eb91a64648a898d98524060d9cc0000ddb6cbcf2b303e56fa2532640bcc0f83e3a212cec821d5fd45defbf4c63c3e4ce040ce0231c
+Homepage: https://github.com/tanganyika/wireant
+Description: Model wire antennas (MININEC, Galerkin and NEC-2 engines)
+ Desktop program for modelling wire antennas: impedance, SWR, gain and
+ radiation patterns, frequency sweeps and an optimizer. Reads and writes
+ MMANA (.maa), NEC (.nec) and EZNEC (.ez) files.
+
+Package: wireant
+Architecture: amd64
+Version: 0.13.0
+Priority: optional
+Section: hamradio
+Maintainer: wireant <https://github.com/tanganyika/wireant/issues>
+Installed-Size: 31112
+Depends: libc6 (>= 2.30), libgl1, libegl1, libxkbcommon0, libx11-6, libxcursor1, libxrandr2, libxi6
+Recommends: libxkbcommon-x11-0, libwayland-client0, libvulkan1, xdg-desktop-portal
+Filename: pool/main/wireant_0.13.0_amd64.deb
+Size: 9206268
+MD5sum: 1417e34cf457679f408ae1454eba803b
+SHA1: fb9b8e8967c543bd488dc496ae17674183f37bf9
+SHA256: 8c8714b3168e1b7a3f32c65ae8bccdc8c1916b6bf9104773b488001c6ff1a3f9
+SHA512: 1d891191db7a770f64b1a0b8e5b94c33386a31c164da1a486c87e3e550fdb391c45343b3d2d7cfe3c768496dde23c5f1093114f25526f4f36a59a070e64a9e4c
+Homepage: https://github.com/tanganyika/wireant
+Description: Model wire antennas (MININEC, Galerkin and NEC-2 engines)
+ Desktop program for modelling wire antennas: impedance, SWR, gain and
+ radiation patterns, frequency sweeps and an optimizer. Reads and writes
+ MMANA (.maa), NEC (.nec) and EZNEC (.ez) files.
+
