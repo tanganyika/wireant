@@ -942,7 +942,7 @@ mod tests {
         // (ideal), and the circuit formula's value for a real core
         let d = with(0, Engine::Galerkin);
         let zd = mom::calculate(&d).unwrap().result.z;
-        for x in [Transformer { ratio: 4.0, ..Transformer::default() }, Transformer { ratio: 4.0, l_uh: 3.0, k: 0.98, q: 5.0 }] {
+        for x in [Transformer { ratio: 4.0, ..Transformer::default() }, Transformer { ratio: 4.0, l_uh: 3.0, k: 0.98, q: 5.0, ..Transformer::default() }] {
             let mut a = d.clone();
             crate::matching::feed_through_transformer(&mut a, 0, x).unwrap();
             let r = mom::calculate(&a).unwrap().result;
@@ -984,6 +984,29 @@ mod tests {
         let with_choke = shield(&a);
         println!("{} at {f0} MHz: shield current {without:.3} → {with_choke:.3} of the feed current", c.describe());
         assert!(with_choke < 0.5 * without);
+        // a ferrite choke instead: 7 turns on two FT240-31s, which works over a wide band
+        let fc = crate::ferrite::FerriteChoke { core: crate::ferrite::Core { stack: 2.0, ..Default::default() }, ..Default::default() };
+        a.loads.last_mut().unwrap().kind = crate::model::LoadKind::Ferrite(fc);
+        for f in [0.5 * f0, f0] {
+            a.freq_mhz = f;
+            a.loads.pop();
+            let without = shield(&a);
+            a.loads.push(Load { wire: 2, pos: 0.05, kind: crate::model::LoadKind::Ferrite(fc) });
+            let with_ferrite = shield(&a);
+            println!("{} at {f} MHz: shield current {without:.3} → {with_ferrite:.3}", fc.describe());
+            // on 20 m about as well as the air choke at its resonance; on 40 m the 10 m line is
+            // near a quarter wave to ground, its common-mode impedance at the top already high,
+            // and a choke there does less
+            assert!(with_ferrite < if f == f0 { 0.2 } else { 0.7 } * without);
+        }
+        // and NEC-2 sees the same impedance (an LD 4 card at each frequency)
+        if crate::nec::available() {
+            let g = mom::calculate(&a).unwrap().result.z;
+            a.engine = Engine::Nec2;
+            let n = mom::calculate(&a).unwrap().result.z;
+            println!("Galerkin {g:.2}, NEC-2 {n:.2}");
+            assert!((g - n).norm() < 0.1 * n.norm());
+        }
     }
 
     #[test]

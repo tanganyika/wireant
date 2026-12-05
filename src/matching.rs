@@ -115,6 +115,7 @@ pub fn part_text(k: &LoadKind) -> String {
         LoadKind::Lc { l_uh, c_pf, .. } if c_pf == 0.0 => format!("{} µH", sig(l_uh)),
         LoadKind::Lc { l_uh, c_pf, .. } if l_uh == 0.0 => format!("{} pF", sig(c_pf)),
         LoadKind::Choke(c) => c.describe(),
+        LoadKind::Ferrite(c) => c.describe(),
         LoadKind::Rx { r, x } => format!("{:.2} {} j{:.2} Ω", r, if x < 0.0 { "−" } else { "+" }, x.abs()),
         LoadKind::Lc { l_uh, c_pf, .. } => format!("{} µH ∥ {} pF", sig(l_uh), sig(c_pf)),
         LoadKind::Rlc { r, l_uh, c_pf, parallel } => format!("R {} Ω, L {} µH, C {} pF ({})", sig(r), sig(l_uh), sig(c_pf), if parallel { "parallel" } else { "series" }),

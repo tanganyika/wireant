@@ -228,9 +228,13 @@ fn f(v: f64, d: usize) -> String {
     if s.starts_with('-') { format!("−{}", &s[1..]) } else { s }
 }
 
-fn load_text(k: &LoadKind) -> String {
+fn load_text(k: &LoadKind, freq_hz: f64) -> String {
     match *k {
         LoadKind::Choke(c) => c.describe(),
+        LoadKind::Ferrite(c) => {
+            let z = c.impedance(freq_hz);
+            format!("{} ({} {} j{} Ω at {} MHz)", c.describe(), f(z.re, 0), if z.im < 0.0 { "−" } else { "+" }, f(z.im.abs(), 0), crate::model::short(freq_hz * 1e-6))
+        }
         LoadKind::Rx { r, x } => format!("{} {} j{} Ω", f(r, 2), if x < 0.0 { "−" } else { "+" }, f(x.abs(), 2)),
         LoadKind::Lc { l_uh, c_pf, q } => format!("L {l_uh} µH, C {c_pf} pF, Q {q}"),
         LoadKind::Rlc { r, l_uh, c_pf, parallel } => format!("R {r} Ω, L {l_uh} µH, C {c_pf} pF ({})", if parallel { "parallel" } else { "series" }),
@@ -624,7 +628,7 @@ pub fn build(ant: &Antenna, source: Option<&Path>, calc: Option<&FullResult>, hi
     d.para("As seen on the View tab (its viewing direction, wire numbers and current colours).", 8.0, GREY);
     if !ant.loads.is_empty() {
         d.sub("Loads");
-        let rows: Vec<Vec<String>> = ant.loads.iter().map(|l| vec![pos_label(l.wire, l.pos), load_text(&l.kind)]).collect();
+        let rows: Vec<Vec<String>> = ant.loads.iter().map(|l| vec![pos_label(l.wire, l.pos), load_text(&l.kind, ant.freq_mhz * 1e6)]).collect();
         d.table(&["Position", "Value"], &rows, 9.0);
     }
     if ant.lines.iter().any(|t| t.transformer.is_some()) {
@@ -634,14 +638,24 @@ pub fn build(ant: &Antenna, source: Option<&Path>, calc: Option<&FullResult>, hi
             .iter()
             .filter_map(|t| {
                 let x = t.transformer.as_ref()?;
-                let lossy = x.l_uh > 0.0;
+                let lossy = x.real();
+                // a real core: its turns and the inductance and Q they give at this frequency
+                let f_hz = ant.freq_mhz * 1e6;
+                let (l, q) = match (x.core, x.primary_z(f_hz)) {
+                    (Some(c), Some(z)) => (
+                        format!("{} t on {}: {}", crate::model::short(x.turns), c.name(), f(z.im / (2.0 * std::f64::consts::PI * f_hz) * 1e6, 2)),
+                        f(z.im / z.re.max(1e-9), 1),
+                    ),
+                    _ if lossy => (f(x.l_uh, 2), if x.q > 0.0 { f(x.q, 1) } else { "—".into() }),
+                    _ => ("ideal".into(), "—".into()),
+                };
                 Some(vec![
                     pos_label(t.a_wire, t.a_pos),
                     pos_label(t.b_wire, t.b_pos),
                     x.label(),
-                    if lossy { f(x.l_uh, 2) } else { "ideal".into() },
+                    l,
                     if lossy { f(x.k, 4) } else { "—".into() },
-                    if lossy && x.q > 0.0 { f(x.q, 1) } else { "—".into() },
+                    q,
                     crate::app::parts_text(t),
                 ])
             })

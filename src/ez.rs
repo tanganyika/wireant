@@ -509,8 +509,8 @@ pub fn write(ant: &Antenna) -> Vec<u8> {
         w.f(o + 69, z.re);
         w.f(o + 73, z.im);
         w.u8(o + 149, b'S');
-        match l.kind.plain() {
-            LoadKind::Choke(_) => unreachable!(),
+        match l.kind.plain(f_hz) {
+            LoadKind::Choke(_) | LoadKind::Ferrite(_) => unreachable!(),
             LoadKind::Rx { .. } => {
                 // in an RLC file a fixed R+jX can only be kept at this frequency: as series R and L or C
                 if rlc {

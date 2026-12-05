@@ -29,6 +29,7 @@ mod theme;
 mod num;
 mod dem;
 mod radials;
+mod ferrite;
 
 use std::path::PathBuf;
 

@@ -1244,7 +1244,7 @@ mod tests {
         let l = layout_as(&a, a.lambda(), true);
         let d = deck(&a, &l, a.freq_mhz, &[]).unwrap();
         assert!(d.contains("TL 2 2 1 6 ") && d.contains("EX 0 2 2 0 "), "{d}");
-        a.lines[0].transformer = Some(Transformer { ratio: 4.0, l_uh: 0.0, k: 1.0, q: 0.0 });
+        a.lines[0].transformer = Some(Transformer { ratio: 4.0, ..Transformer::default() });
         let d = deck(&a, &l, a.freq_mhz, &[]).unwrap();
         assert!(d.contains("NT 2 2 1 6 "), "{d}");
         // NEC-2/4: segment centres, with a segment added where an end sat on a boundary

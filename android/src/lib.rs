@@ -31,6 +31,7 @@
 #[path = "../../src/num.rs"] mod num;
 #[path = "../../src/dem.rs"] mod dem;
 #[path = "../../src/radials.rs"] mod radials;
+#[path = "../../src/ferrite.rs"] mod ferrite;
 mod files;
 
 use eframe::egui;
