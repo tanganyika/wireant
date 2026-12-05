@@ -124,9 +124,12 @@ too short to radiate; it is the usual NEC way to feed a network. For an end-fed 
 secondary sits on a short wire (a few tens of cm) between the end of the radiator and the
 counterpoise or coax shield, so the model has the transformer's two terminals. When the source
 is at an open wire end, **Feed through…** adds that junction wire itself (hanging down from the
-end, or carrying on beyond it near the ground); join a counterpoise or a wire for the coax's
-shield to its far end, or the feed impedance will be far from what the real antenna shows. If
-the engine is MININEC, it changes to Galerkin.
+end, or carrying on beyond it near the ground) and, as chosen in the menu, the coax's shield
+as a wire from there straight down to the ground (the counterpoise of most end-fed antennas;
+put a choke on it to see how much the feed depends on it), a 0.05 λ counterpoise wire leading
+away from the radiator, or nothing, for a counterpoise of your own. Without one the feed
+impedance is far from what the real antenna shows. If the engine is MININEC, it changes to
+Galerkin.
 
 - **Ratio N:1**: the impedance ratio. The secondary sees N times the primary's impedance (the turns
   ratio is √N). Below 1 it steps up the other way.

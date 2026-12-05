@@ -1778,16 +1778,41 @@ impl App {
                 ui.label("Add a source first: the transformer goes in at the source.");
                 return;
             }
+            use crate::matching::Counterpoise;
+            let s = self.ant.sources[0].clone();
+            let end_fed = crate::matching::open_end(&self.ant, s.wire, s.pos).is_some();
+            // an end-fed wire: what joins the transformer's other terminal
+            let id = ui.make_persistent_id("feed_counterpoise");
+            let mut cp = ui.data_mut(|d| *d.get_temp_mut_or(id, Counterpoise::default_for(&self.ant)));
+            let over_ground = self.ant.ground.kind != GroundKind::Free;
+            if end_fed {
+                ui.label(RichText::new(format!("The source is at the open end of wire {}: the secondary goes on a short junction wire there, with", s.wire + 1)).weak());
+                ui.add_enabled(over_ground, egui::RadioButton::new(cp == Counterpoise::Coax, "the coax's shield down to the ground"))
+                    .on_hover_text("A wire from the junction straight down to the ground: the outside of the coax, which is the counterpoise of most end-fed antennas. Add a choke on it to see how much the feed depends on it")
+                    .on_disabled_hover_text("Needs ground under the antenna")
+                    .clicked()
+                    .then(|| cp = Counterpoise::Coax);
+                ui.radio_value(&mut cp, Counterpoise::Wire, "a 0.05 λ counterpoise wire").on_hover_text("A short wire from the junction, leading away from the radiator");
+                ui.radio_value(&mut cp, Counterpoise::None, "nothing (add your own)");
+                if cp == Counterpoise::Coax && !over_ground {
+                    cp = Counterpoise::Wire;
+                }
+                ui.data_mut(|d| d.insert_temp(id, cp));
+                ui.separator();
+            }
             for r in [49.0, 9.0, 4.0, 1.0, 0.25] {
                 let x = Transformer { ratio: r, ..Transformer::default() };
                 if ui.button(format!("{} transformer at the source", x.label())).clicked() {
-                    let s = self.ant.sources[0].clone();
                     let n = self.ant.wires.len();
-                    let end_fed = crate::matching::open_end(&self.ant, s.wire, s.pos).is_some();
-                    crate::matching::feed_through_transformer(&mut self.ant, 0, x);
+                    crate::matching::feed_through_transformer_with(&mut self.ant, 0, x, cp);
                     let mut msg = if end_fed {
+                        let what = match cp {
+                            Counterpoise::Coax => format!(" Wire {} is the coax's shield, down to the ground.", n + 2),
+                            Counterpoise::Wire => format!(" Wire {} is a 0.05 λ counterpoise.", n + 2),
+                            Counterpoise::None => " Join a counterpoise or the coax's shield to the junction wire's far end.".into(),
+                        };
                         format!(
-                            "{} transformer: the source moved to feed wire {}, and the secondary is on a short junction wire {} from the end of wire {}. Join a counterpoise or the coax's shield to the junction wire's far end.",
+                            "{} transformer: the source moved to feed wire {}, and the secondary is on junction wire {} at the end of wire {}.{what}",
                             x.label(), self.ant.wires.len(), n + 1, s.wire + 1
                         )
                     } else {

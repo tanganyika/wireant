@@ -160,13 +160,42 @@ pub(crate) fn add_feed_wire(ant: &mut Antenna, lambda: f64, k: usize) -> usize {
 /// beside the antenna, the transformer's primary, and its secondary goes where the
 /// source was.  Returns the new line's index.
 pub(crate) fn feed_through_transformer(ant: &mut Antenna, si: usize, x: Transformer) -> Option<usize> {
+    feed_through_transformer_with(ant, si, x, Counterpoise::None)
+}
+
+/// What joins the far end of the junction wire when an end-fed wire is fed through a
+/// transformer: the transformer's other terminal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Counterpoise {
+    None,
+    /// The outside of the coax's shield, a wire from the junction straight down to the
+    /// ground (needs ground under the antenna).
+    Coax,
+    /// A 0.05 λ wire leading away from the radiator.
+    Wire,
+}
+
+impl Counterpoise {
+    /// The usual choice: the coax's shield over ground, a short wire in free space.
+    pub(crate) fn default_for(ant: &Antenna) -> Counterpoise {
+        if ant.ground.kind == GroundKind::Free { Counterpoise::Wire } else { Counterpoise::Coax }
+    }
+}
+
+/// As [`feed_through_transformer`], with `cp` on the junction wire when the source is at an
+/// open wire end.
+pub(crate) fn feed_through_transformer_with(ant: &mut Antenna, si: usize, x: Transformer, cp: Counterpoise) -> Option<usize> {
     let s = ant.sources.get(si)?.clone();
     let lambda = ant.lambda();
     // a source at an open wire end (an end-fed wire) has nothing for the secondary's other
     // terminal: put the secondary on a short junction wire from that end, as on a real
     // end-fed antenna, where a counterpoise or the coax's shield joins its far end
     let (sec_wire, sec_pos) = match open_end(ant, s.wire, s.pos) {
-        Some(p) => (add_junction_wire(ant, s.wire, p, lambda), 0.5),
+        Some(p) => {
+            let j = add_junction_wire(ant, s.wire, p, lambda);
+            add_counterpoise(ant, s.wire, j, cp, lambda);
+            (j, 0.5)
+        }
         None => (s.wire, s.pos),
     };
     let f = add_feed_wire(ant, lambda, ant.lines.len());
@@ -186,6 +215,33 @@ pub(crate) fn open_end(ant: &Antenna, wire: usize, pos: f64) -> Option<[f64; 3]>
     let joined = ant.wires.iter().enumerate().any(|(i, o)| i != wire && (near(o.p1) || near(o.p2)));
     let grounded = ant.ground.kind != GroundKind::Free && p[2].abs() < tol;
     (!joined && !grounded).then_some(p)
+}
+
+/// The counterpoise `cp` from the far end of junction wire `j` (from `radiator`'s end).
+fn add_counterpoise(ant: &mut Antenna, radiator: usize, j: usize, cp: Counterpoise, lambda: f64) {
+    let q = ant.wires[j].p2;
+    let over_ground = ant.ground.kind != GroundKind::Free;
+    let cp = if cp == Counterpoise::Coax && !(over_ground && q[2] > 1e-3) { Counterpoise::Wire } else { cp };
+    match cp {
+        Counterpoise::None => {}
+        Counterpoise::Coax => {
+            // RG-58's shield: 5 mm across
+            let mut w = Wire::new(q, [q[0], q[1], 0.0], 2.5e-3);
+            w.seg = 0;
+            ant.wires.push(w);
+        }
+        Counterpoise::Wire => {
+            // horizontal, away from the radiator (any horizontal way under a vertical one)
+            let r = &ant.wires[radiator];
+            let far = if dot(sub(r.p1, q), sub(r.p1, q)) > dot(sub(r.p2, q), sub(r.p2, q)) { r.p1 } else { r.p2 };
+            let mut d = sub(q, far);
+            d[2] = 0.0;
+            let d = if dot(d, d) > 1e-12 { unit(d) } else { [1.0, 0.0, 0.0] };
+            let mut w = Wire::new(q, add(q, d, 0.05 * lambda), r.r);
+            w.seg = 0;
+            ant.wires.push(w);
+        }
+    }
 }
 
 /// A short wire (λ/200) from the open end `p` of `wire`: straight down when there is
@@ -509,6 +565,28 @@ mod feed_through_tests {
             let r = crate::mom::calculate(&a).unwrap().result;
             println!("{ground:?} from {pos}: Z {:.1}", r.z);
             assert!(r.z.re > 0.0);
+        }
+        // with a counterpoise: the coax's shield to the ground gives about what the example
+        // end-fed half wave does; a short wire in free space
+        for (ground, cp) in [(GroundKind::Real, super::Counterpoise::Coax), (GroundKind::Real, super::Counterpoise::Wire), (GroundKind::Free, super::Counterpoise::Coax)] {
+            let mut a = Antenna::example(0);
+            a.freq_mhz = 7.1;
+            a.wires = vec![Wire::new([0.0, 0.0, 10.0], [20.0, 0.0, 10.0], 1e-3)];
+            a.ground.kind = ground;
+            a.engine = Engine::Galerkin;
+            a.sources = vec![Source { wire: 0, pos: 0.0, ..Source::default() }];
+            super::feed_through_transformer_with(&mut a, 0, Transformer::default(), cp).unwrap();
+            assert_eq!(a.wires.len(), 4, "radiator, junction, counterpoise, feed wire");
+            let c = &a.wires[2];
+            assert_eq!(c.p1, a.wires[1].p2);
+            if ground == GroundKind::Real && cp == super::Counterpoise::Coax {
+                assert_eq!(c.p2[2], 0.0, "shield down to the ground");
+            } else {
+                assert!(c.p2[0] < c.p1[0] && c.p2[2] == c.p1[2], "horizontal, away from the radiator");
+            }
+            let r = crate::mom::calculate(&a).unwrap().result;
+            println!("{ground:?} {cp:?}: Z {:.1}", r.z);
+            assert!(r.z.re > 0.0 && r.z.im.abs() < 200.0, "{}", r.z);
         }
         // a centre-fed dipole or a vertical's grounded base keeps the source's place
         let mut a = Antenna::example(0);
