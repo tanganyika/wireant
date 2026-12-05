@@ -1508,8 +1508,16 @@ impl App {
                     {
                         self.ant.loads.push(Load { wire: 0, pos: 0.5, kind: LoadKind::Choke(Choke::default()) });
                     }
+                    if ui
+                        .button("➕ Ferrite choke")
+                        .on_hover_text("Coax wound through ferrite toroids, or ferrite sleeves slipped over it, on the wire that stands for the outside of the shield. Uses the mix's measured permeability, so the choke's impedance changes with frequency as a real one does")
+                        .clicked()
+                    {
+                        self.ant.loads.push(Load { wire: 0, pos: 0.5, kind: LoadKind::Ferrite(crate::ferrite::FerriteChoke::default()) });
+                    }
                 }, |ui| {
                     let mut del = None;
+                    let f_hz = self.ant.freq_mhz * 1e6;
                     egui::Grid::new("loads").striped(!phone).show(ui, |ui| {
                         let mut c = Cols::new(ui, &["Wire", "Position", "Value", ""]);
                         for (i, l) in self.ant.loads.iter_mut().enumerate() {
@@ -1519,7 +1527,7 @@ impl App {
                             pos_pick(ui, ("lp", i), &mut l.pos);
                             c.next(ui);
                             // the choke is a column of its own rows; the others a row that wraps on a phone
-                            let choke = matches!(l.kind, LoadKind::Choke(_));
+                            let choke = l.kind.is_choke();
                             let cell = |ui: &mut egui::Ui, f: &mut dyn FnMut(&mut egui::Ui)| {
                                 if choke {
                                     ui.vertical(|ui| f(ui));
@@ -1574,6 +1582,7 @@ impl App {
                                         );
                                     });
                                 }
+                                LoadKind::Ferrite(c) => ferrite_choke_editor(ui, ("lf", i), c, f_hz, phone),
                                 LoadKind::Rx { r, x } => {
                                     ui.label("R");
                                     ui.add(crate::num::Num::new(r).speed(0.1));
@@ -1769,16 +1778,57 @@ impl App {
                 ui.label("Add a source first: the transformer goes in at the source.");
                 return;
             }
+            use crate::matching::Counterpoise;
+            let s = self.ant.sources[0].clone();
+            let end_fed = crate::matching::open_end(&self.ant, s.wire, s.pos).is_some();
+            // an end-fed wire: what joins the transformer's other terminal
+            let id = ui.make_persistent_id("feed_counterpoise");
+            let mut cp = ui.data_mut(|d| *d.get_temp_mut_or(id, Counterpoise::default_for(&self.ant)));
+            let over_ground = self.ant.ground.kind != GroundKind::Free;
+            if end_fed {
+                ui.label(RichText::new(format!("The source is at the open end of wire {}: the secondary goes on a short junction wire there, with", s.wire + 1)).weak());
+                ui.add_enabled(over_ground, egui::RadioButton::new(cp == Counterpoise::Coax, "the coax's shield down to the ground"))
+                    .on_hover_text("A wire from the junction straight down to the ground: the outside of the coax, which is the counterpoise of most end-fed antennas. Add a choke on it to see how much the feed depends on it")
+                    .on_disabled_hover_text("Needs ground under the antenna")
+                    .clicked()
+                    .then(|| cp = Counterpoise::Coax);
+                ui.radio_value(&mut cp, Counterpoise::Wire, "a 0.05 λ counterpoise wire").on_hover_text("A short wire from the junction, leading away from the radiator");
+                ui.radio_value(&mut cp, Counterpoise::None, "nothing (add your own)");
+                if cp == Counterpoise::Coax && !over_ground {
+                    cp = Counterpoise::Wire;
+                }
+                ui.data_mut(|d| d.insert_temp(id, cp));
+                ui.separator();
+            }
             for r in [49.0, 9.0, 4.0, 1.0, 0.25] {
                 let x = Transformer { ratio: r, ..Transformer::default() };
                 if ui.button(format!("{} transformer at the source", x.label())).clicked() {
-                    crate::matching::feed_through_transformer(&mut self.ant, 0, x);
+                    let n = self.ant.wires.len();
+                    crate::matching::feed_through_transformer_with(&mut self.ant, 0, x, cp);
+                    let mut msg = if end_fed {
+                        let what = match cp {
+                            Counterpoise::Coax => format!(" Wire {} is the coax's shield, down to the ground.", n + 2),
+                            Counterpoise::Wire => format!(" Wire {} is a 0.05 λ counterpoise.", n + 2),
+                            Counterpoise::None => " Join a counterpoise or the coax's shield to the junction wire's far end.".into(),
+                        };
+                        format!(
+                            "{} transformer: the source moved to feed wire {}, and the secondary is on junction wire {} at the end of wire {}.{what}",
+                            x.label(), self.ant.wires.len(), n + 1, s.wire + 1
+                        )
+                    } else {
+                        format!("{} transformer: the source moved to feed wire {}, the primary; the secondary is where the source was.", x.label(), self.ant.wires.len())
+                    };
+                    if self.ant.engine == Engine::Mininec {
+                        self.ant.engine = Engine::Galerkin;
+                        msg += " Engine set to Galerkin (MININEC has no transformers).";
+                    }
+                    self.status = msg;
                     ui.close();
                 }
             }
         })
         .response
-        .on_hover_text("Moves the source onto a small feed wire beside the antenna, which feeds the transformer's primary; the secondary goes where the source was");
+        .on_hover_text("Moves the source onto a small feed wire beside the antenna (wire numbers shown on the View tab), which feeds the transformer's primary; the secondary goes where the source was. A source at an open wire end (an end-fed wire) gets a short junction wire there for the secondary, where a counterpoise or the coax's shield joins");
     }
 
     /// Transformers (baluns and ununs): lines with a transformer in place of the line.
@@ -1789,6 +1839,7 @@ impl App {
         }
         let mut del = None;
         let phone = narrow(ui.ctx());
+        let f_hz = self.ant.freq_mhz * 1e6;
         egui::Grid::new("transformers").striped(!phone).show(ui, |ui| {
             let mut c = Cols::new(ui, &["Primary wire", "Position", "Secondary wire", "Position", "Ratio N:1", "Primary L (µH)", "Coupling k", "Core Q", "C across primary (pF)", "Reversed", ""]);
             for (i, t) in self.ant.lines.iter_mut().enumerate().filter(|(_, t)| t.transformer.is_some()) {
@@ -1805,6 +1856,31 @@ impl App {
                 ui.add(crate::num::Num::new(&mut x.ratio).speed(0.1).range(0.01..=1000.0).max_decimals(3))
                     .on_hover_text("Impedance ratio: the secondary's impedance is N times the primary's (turns ratio √N). 49 for an end-fed half wave, 9 or 4 for random wires, 4 for an off-centre-fed dipole or loop");
                 c.next(ui);
+                if let Some(mut core) = x.core {
+                    // a real core: turns on a mix and size, with the inductance and Q it gives here
+                    ui.vertical(|ui| {
+                        let mut fixed = false;
+                        hrow(ui, phone, |ui| {
+                            ui.add(crate::num::Num::new(&mut x.turns).speed(0.1).range(1.0..=100.0).max_decimals(1)).on_hover_text("Primary turns");
+                            ui.label("t on");
+                            core_picker(ui, ("xc", i), &mut core);
+                            fixed = ui.small_button("✕").on_hover_text("Back to a fixed inductance and Q (the values the core gives at this frequency)").clicked();
+                        });
+                        x.core = Some(core);
+                        if fixed {
+                            if let Some(z) = x.primary_z(f_hz) {
+                                x.l_uh = z.im / (2.0 * std::f64::consts::PI * f_hz) * 1e6;
+                                x.q = if z.re > 0.0 { (z.im / z.re).max(0.0) } else { 0.0 };
+                            }
+                            x.core = None;
+                        }
+                        if let Some(z) = x.primary_z(f_hz) {
+                            let l = z.im / (2.0 * std::f64::consts::PI * f_hz) * 1e6;
+                            ui.label(RichText::new(format!("= {} µH, Q {} at {} MHz", short(l), short(z.im / z.re.max(1e-9)), short(f_hz * 1e-6))).weak())
+                                .on_hover_text("The primary's inductance and Q from the mix's measured permeability: both change with frequency. The primary's reactance should be several times the feed impedance (50 Ω) across the band; a low Q means core loss, which heats the core");
+                        }
+                    });
+                } else {
                 ui.horizontal(|ui| {
                     ui.add(crate::num::Num::new(&mut x.l_uh).speed(0.1).range(0.0..=1e6).max_decimals(2))
                         .on_hover_text("Inductance of the primary winding on its core (AL × turns²); 0 = an ideal transformer. Too little lets current bypass the load at the low end of the band");
@@ -1822,16 +1898,27 @@ impl App {
                             }
                         }
                         ui.label(RichText::new("Nominal AL at low frequency; the permeability falls and the loss rises through HF.").weak());
+                        ui.separator();
+                        if ui
+                            .button(format!("Real core: {turns} turns on an FT240-43, its permeability at each frequency"))
+                            .on_hover_text("Model the core with its mix's measured complex permeability, so the primary's inductance and loss follow the frequency. Change the mix and size afterwards")
+                            .clicked()
+                        {
+                            x.core = Some(crate::ferrite::Core { mix: crate::ferrite::Mix::M43, ..crate::ferrite::Core::default() });
+                            x.turns = turns;
+                            ui.close();
+                        }
                     })
                     .response
                     .on_hover_text("Primary inductance from a ferrite core and the primary turns");
                     ui.data_mut(|d| d.insert_temp(id, turns));
                 });
+                }
                 c.next(ui);
-                ui.add_enabled(x.l_uh > 0.0, crate::num::Num::new(&mut x.k).speed(0.001).range(0.5..=1.0).max_decimals(4))
+                ui.add_enabled(x.real(), crate::num::Num::new(&mut x.k).speed(0.001).range(0.5..=1.0).max_decimals(4))
                     .on_hover_text("How tightly the windings are coupled: 1 = no leakage inductance; about 0.98–0.995 for twisted or interleaved windings on a toroid. Leakage limits the high end of the band");
                 c.next(ui);
-                ui.add_enabled(x.l_uh > 0.0, crate::num::Num::new(&mut x.q).speed(0.1).range(0.0..=1000.0).max_decimals(1))
+                ui.add_enabled(x.l_uh > 0.0 && x.core.is_none(), crate::num::Num::new(&mut x.q).speed(0.1).range(0.0..=1000.0).max_decimals(1))
                     .on_hover_text("Core loss as the windings' Q (0 = no loss). #43 and #31 mix are lossy at HF (Q around 1–3), #52 and #61 less so");
                 // a compensating capacitor across the primary (the from-end shunt part)
                 let pure_c = match &t.shunt_a {
@@ -3000,6 +3087,127 @@ fn choke_length(ui: &mut egui::Ui, c: &mut Choke) {
 fn choke_q(ui: &mut egui::Ui, c: &mut Choke) {
     ui.add(crate::num::Num::new(&mut c.q).speed(1.0).range(0.0..=1000.0))
         .on_hover_text("Losses of the coil: 0 = lossless. Measured air-wound coax chokes peak at a few kΩ, about Q 10–30.");
+}
+
+/// A ferrite core's mix, size and stack (Geometry ▸ Loads and Transformers).
+fn core_picker(ui: &mut egui::Ui, id: (&str, usize), core: &mut crate::ferrite::Core) {
+    use crate::ferrite::{Mix, SIZES};
+    egui::ComboBox::from_id_salt(("mix", id.0, id.1)).width(52.0).selected_text(format!("#{}", core.mix.number())).show_ui(ui, |ui| {
+        for m in Mix::ALL {
+            ui.selectable_value(&mut core.mix, m, format!("#{}", m.number())).on_hover_text(m.hint());
+        }
+    })
+    .response
+    .on_hover_text(core.mix.hint());
+    ui.menu_button(format!("{} ▾", core.size_name()), |ui| {
+        for (name, od, id, h) in SIZES {
+            if ui.button(format!("{name}  ({} × {} × {} mm)", short(od * 1e3), short(id * 1e3), short(h * 1e3))).clicked() {
+                (core.od, core.id, core.h) = (od, id, h);
+                ui.close();
+            }
+        }
+        ui.separator();
+        ui.label("Custom size (mm)");
+        ui.horizontal(|ui| {
+            ui.label("OD");
+            mm_value(ui, &mut core.od, 1.0..=500.0);
+            ui.label("ID");
+            mm_value(ui, &mut core.id, 0.5..=499.0);
+            ui.label("height");
+            mm_value(ui, &mut core.h, 0.5..=500.0);
+        });
+    })
+    .response
+    .on_hover_text(format!("Core size: outside and inside diameters and height (a sleeve's length). AL {} nH/turn² at low frequency", short(core.al_nh())));
+    ui.label("×");
+    ui.add(crate::num::Num::new(&mut core.stack).speed(0.05).range(1.0..=20.0).max_decimals(0))
+        .on_hover_text("Cores stacked on the same winding (or sleeves side by side): their impedances add");
+}
+
+/// The ferrite choke's fields and its impedance at `f_hz`, with a chart against frequency.
+fn ferrite_choke_editor(ui: &mut egui::Ui, id: (&str, usize), c: &mut crate::ferrite::FerriteChoke, f_hz: f64, phone: bool) {
+    ui.vertical(|ui| {
+        hrow(ui, phone, |ui| {
+            ui.add(crate::num::Num::new(&mut c.turns).speed(0.1).range(1.0..=50.0).max_decimals(1))
+                .on_hover_text("Turns: times the cable passes through the core's hole (1 for sleeves slipped over the coax)");
+            ui.label("turns on");
+            core_picker(ui, id, &mut c.core);
+        });
+        hrow(ui, phone, |ui| {
+            ui.label("C");
+            ui.add(crate::num::Num::new(&mut c.c_pf).speed(0.1).range(0.0..=100.0).max_decimals(2))
+                .on_hover_text("Self-capacitance of the winding, across it (pF): about 2–5 pF for coax on a toroid, a few tenths for sleeves. More turns and the ends close together raise it; it sets where the choke peaks");
+            ui.label("pF");
+            ui.menu_button("📈", |ui| ferrite_chart(ui, c, f_hz)).response.on_hover_text("Impedance against frequency");
+        });
+        let z = c.impedance(f_hz);
+        ui.add(
+            egui::Label::new(
+                RichText::new(format!(
+                    "= {:.0} {} j{:.0} Ω at {} MHz\n|Z| {}, peak near {:.1} MHz",
+                    z.re,
+                    if z.im < 0.0 { "−" } else { "+" },
+                    z.im.abs(),
+                    short(f_hz * 1e-6),
+                    if z.norm() >= 1000.0 { format!("{:.1} kΩ", z.norm() / 1000.0) } else { format!("{:.0} Ω", z.norm()) },
+                    c.peak_mhz()
+                ))
+                .weak(),
+            )
+            .wrap_mode(if phone { egui::TextWrapMode::Wrap } else { egui::TextWrapMode::Extend }),
+        )
+        .on_hover_text("The winding's impedance from the mix's measured permeability, with its self-capacitance across it. A good choke has a resistive part of a few kΩ at the operating frequency: resistance absorbs common-mode current, reactance alone can resonate with the feed line");
+    });
+}
+
+/// |Z|, R and X of a ferrite choke from 1 to 100 MHz, with `f_hz` marked.
+fn ferrite_chart(ui: &mut egui::Ui, c: &crate::ferrite::FerriteChoke, f_hz: f64) {
+    use egui::{Color32, Pos2, Stroke, Vec2};
+    ui.label(RichText::new(c.describe()).strong());
+    let (resp, painter) = ui.allocate_painter(Vec2::new(380.0, 200.0), egui::Sense::hover());
+    let r = resp.rect.shrink2(Vec2::new(30.0, 14.0));
+    let (f0, f1) = (1e6f64, 100e6f64);
+    let pts: Vec<(f64, num_complex::Complex64)> = (0..=200).map(|i| f0 * (f1 / f0).powf(i as f64 / 200.0)).map(|f| (f, c.impedance(f))).collect();
+    let top = pts.iter().map(|p| p.1.norm()).fold(1.0, f64::max);
+    let bottom = pts.iter().map(|p| p.1.im).fold(0.0, f64::min);
+    // a round scale: steps of 1, 2 or 5 × 10^n ohms
+    let step = {
+        let raw = (top - bottom) / 5.0;
+        let e = 10f64.powf(raw.log10().floor());
+        [1.0, 2.0, 5.0, 10.0].into_iter().map(|m| m * e).find(|s| *s >= raw).unwrap_or(10.0 * e)
+    };
+    let (lo, hi) = ((bottom / step).floor() * step, (top / step).ceil() * step);
+    let x = |f: f64| r.left() + ((f / f0).ln() / (f1 / f0).ln()) as f32 * r.width();
+    let y = |v: f64| r.bottom() - ((v - lo) / (hi - lo)) as f32 * r.height();
+    let text = ui.visuals().text_color();
+    let grid = ui.visuals().weak_text_color().gamma_multiply(0.4);
+    let font = egui::FontId::proportional(10.0);
+    for d in [1.0, 2.0, 3.5, 5.0, 7.0, 10.0, 14.0, 21.0, 28.0, 50.0, 100.0] {
+        let px = x(d * 1e6);
+        painter.line_segment([Pos2::new(px, r.top()), Pos2::new(px, r.bottom())], Stroke::new(0.5, grid));
+        painter.text(Pos2::new(px, r.bottom() + 2.0), egui::Align2::CENTER_TOP, short(d), font.clone(), text);
+    }
+    let mut v = lo;
+    while v <= hi + step * 0.01 {
+        painter.line_segment([Pos2::new(r.left(), y(v)), Pos2::new(r.right(), y(v))], Stroke::new(if v == 0.0 { 1.0 } else { 0.5 }, grid));
+        let label = if v.abs() >= 1000.0 { format!("{}k", short(v / 1000.0)) } else { short(v) };
+        painter.text(Pos2::new(r.left() - 3.0, y(v)), egui::Align2::RIGHT_CENTER, label, font.clone(), text);
+        v += step;
+    }
+    let series: [(&str, Color32, fn(num_complex::Complex64) -> f64); 3] =
+        [("|Z|", Color32::from_rgb(40, 110, 200), |z| z.norm()), ("R", Color32::from_rgb(200, 90, 30), |z| z.re), ("X", Color32::from_rgb(40, 150, 80), |z| z.im)];
+    for (k, (name, col, val)) in series.iter().enumerate() {
+        let line: Vec<Pos2> = pts.iter().map(|(f, z)| Pos2::new(x(*f), y(val(*z)))).collect();
+        painter.add(egui::Shape::line(line, Stroke::new(1.6, *col)));
+        painter.text(Pos2::new(r.right() - 4.0, r.top() + 2.0 + 12.0 * k as f32), egui::Align2::RIGHT_TOP, *name, font.clone(), *col);
+    }
+    if (f0..=f1).contains(&f_hz) {
+        let px = x(f_hz);
+        painter.line_segment([Pos2::new(px, r.top()), Pos2::new(px, r.bottom())], Stroke::new(1.0, text));
+    }
+    painter.text(Pos2::new(r.left(), r.top() - 12.0), egui::Align2::LEFT_TOP, "Ω", font.clone(), text);
+    painter.text(Pos2::new(r.right() - 3.0, r.bottom() - 2.0), egui::Align2::RIGHT_BOTTOM, "MHz", font, text);
+    ui.label(RichText::new("Small-signal permeability: at high power a hot core's impedance changes.").weak());
 }
 
 /// A row of widgets, wrapping onto more lines when `wrap` (a phone).

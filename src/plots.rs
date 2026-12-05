@@ -863,7 +863,7 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
     for l in &ant.loads {
         if let Some(w) = ant.wires.get(l.wire) {
             let p = proj(at(w, l.pos));
-            if let LoadKind::Choke(_) = l.kind {
+            if l.kind.is_choke() {
                 // a coil: three loops along the wire
                 let d = proj(at(w, (l.pos + 0.01).min(1.0))) - proj(at(w, (l.pos - 0.01).max(0.0)));
                 let u = if d.length() > 1e-3 { d.normalized() } else { Vec2::X };
@@ -917,6 +917,7 @@ pub fn view3d(ui: &mut egui::Ui, size: Vec2, ant: &Antenna, calc: Option<&FullRe
             .filter(|l| l.wire == i)
             .map(|l| match l.kind {
                 LoadKind::Choke(c) => c.describe(),
+                LoadKind::Ferrite(c) => c.describe(),
                 LoadKind::Rx { r, x } => format!("load {:.1}{:+.1}j Ω", r, x),
                 LoadKind::Lc { l_uh, c_pf, q } => format!("load L {} µH C {} pF Q {}", l_uh, c_pf, q),
                 LoadKind::Rlc { r, l_uh, c_pf, parallel } => format!("load R {} L {} µH C {} pF {}", r, l_uh, c_pf, if parallel { "parallel" } else { "series" }),

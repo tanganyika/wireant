@@ -80,7 +80,10 @@ their code or files. MMANA-GAL basic is freeware for private use from <http://ww
 - **Transformers and chokes:** baluns and ununs (49:1, 9:1, 4:1…) as coupled
   windings with primary inductance, leakage, core loss and a compensating
   capacitor, fed in at the source with one click (Galerkin and NEC-2 engines);
-  air-wound coax chokes as a load on the coax shield, from turns and diameters.
+  air-wound coax chokes as a load on the coax shield, from turns and diameters;
+  ferrite chokes (toroids or sleeves of #31, #43, #52, #61, #73, #77 mix) and
+  transformer cores from the mixes' measured complex permeability, so their
+  impedance and loss follow the frequency across a sweep.
 - **Plates (Galerkin engine):** flat conducting plates (reflectors, ground screens,
   car-body panels) meshed into triangles. A wire ending on a plate connects to it,
   so a monopole can be fed against a plate.
@@ -666,7 +669,9 @@ in NEC format (the same files are in [`examples/`](examples)), sorted into folde
 (Yagis, Moxons, quads, delta loops), VHF and UHF beams, HF and VHF verticals, verticals with
 buried or ground radials (including a 40 m 4-square), verticals with elevated radials, and
 HF wire antennas (dipoles, inverted Vs, a fan dipole, a ZS6BKW, a loop, an off-centre-fed
-dipole and a small magnetic loop). Each one is optimised for gain and SWR at its design
+dipole on its own and twice more with its coax and the coax's shield, once through a 4:1
+current balun with a ferrite choke and once through a voltage balun with two, and a small
+magnetic loop). Each one is optimised for gain and SWR at its design
 frequency over average ground, and its Comment (Geometry tab) describes the antenna and gives the
 modelled gain, feed impedance, SWR and bandwidth. Unzip them anywhere and open them with
 File → Open.

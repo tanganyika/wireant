@@ -81,6 +81,21 @@ Loads are components placed on a wire:
   carries the feed, and that wire carries the common-mode current on the outside, which the
   choke stops. `.maa` and EZNEC files hold a choke as its trap; `.maa` and `.nec` files saved
   here also keep the choke's own values.
+- **Ferrite choke**: coax wound through ferrite toroids, or ferrite sleeves slipped over it. Set
+  the **turns** (the times the cable passes through the hole; 1 for sleeves), the **mix** (#31,
+  #43, #52, #61, #73, #77), the **size** (▾ lists FT37 to FT290 toroids and two sleeves, or
+  type the outside and inside diameters and height), how many cores are **stacked**, and the
+  winding's self-capacitance **C** (about 2–5 pF for coax on a toroid). The impedance comes from
+  the mix's measured complex permeability (Fair-Rite's data, 10 kHz up), so it changes with
+  frequency as a real choke's does: inductive below the mix's resonance, mostly resistive above
+  it, and a peak where C resonates with what inductance is left. The line under the values gives
+  the impedance at the design frequency; 📈 plots |Z|, R and X from 1 to 100 MHz. A good choke
+  has a few kΩ of resistance at the operating frequency: resistance absorbs common-mode current,
+  where a reactance alone could resonate with the feed line. The power it absorbs shows with the
+  loads' in the power budget. The data are small-signal values; a core run hot changes.
+  `.maa` and EZNEC files hold a ferrite choke as its R + jX at the design frequency, and `.nec`
+  files as an LD 4 card at that frequency; `.maa` and `.nec` files saved here also keep the
+  choke's own values, so sweeps there stay right.
 
 ## Transmission lines
 
@@ -107,17 +122,29 @@ engines only.
 antenna, which feeds the primary, and the secondary goes where the source was. The small wire is
 too short to radiate; it is the usual NEC way to feed a network. For an end-fed antenna, the
 secondary sits on a short wire (a few tens of cm) between the end of the radiator and the
-counterpoise or coax shield, so the model has the transformer's two terminals.
+counterpoise or coax shield, so the model has the transformer's two terminals. When the source
+is at an open wire end, **Feed through…** adds that junction wire itself (hanging down from the
+end, or carrying on beyond it near the ground) and, as chosen in the menu, the coax's shield
+as a wire from there straight down to the ground (the counterpoise of most end-fed antennas;
+put a choke on it to see how much the feed depends on it), a 0.05 λ counterpoise wire leading
+away from the radiator, or nothing, for a counterpoise of your own. Without one the feed
+impedance is far from what the real antenna shows. If the engine is MININEC, it changes to
+Galerkin.
 
 - **Ratio N:1**: the impedance ratio. The secondary sees N times the primary's impedance (the turns
   ratio is √N). Below 1 it steps up the other way.
-- **Primary L**: the primary winding's inductance on its core, AL × turns². 🧲 works it out from a
+- **Primary L**: the primary winding's inductance on its core, AL × turns². ⭕ works it out from a
   common toroid and the primary turns. 0 makes an ideal transformer. Too little inductance shunts
   the feed at the low end of the band.
 - **Coupling k**: 1 means no leakage; twisted or interleaved windings on a toroid reach about
   0.98–0.995. Leakage spoils the match at the high end of the band.
 - **Core Q**: the core's loss, as the windings' Q. #43 and #31 mix are lossy at HF (Q about 1–3).
   The power lost shows with the lines' in the power budget.
+- **Real core**: in the ⭕ menu, models the core from its mix's measured permeability instead of
+  a fixed inductance and Q. Set the primary turns, mix, size and stack; the line beneath shows
+  the inductance and Q they give at the design frequency. Both change across a sweep: on #43 the
+  primary's inductance falls and its loss rises through HF, which a fixed L and Q can't show.
+  ✕ goes back to a fixed L and Q, keeping the values at the design frequency.
 - **C across primary**: a compensating capacitor, often about 100 pF on a 49:1.
 - **Reversed**: the secondary's ends swapped.
 

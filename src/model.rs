@@ -84,6 +84,10 @@ pub enum LoadKind {
     /// for the outside of the coax shield: it blocks common-mode current there.  Modelled as
     /// the coil's inductance in parallel with its self-capacitance, as a trap (see [`Choke`]).
     Choke(Choke),
+    /// A choke of coax wound through ferrite toroids (or sleeves slipped over it), with
+    /// the mix's measured complex permeability: its impedance varies with frequency as the
+    /// real choke's does (see [`crate::ferrite`]).
+    Ferrite(crate::ferrite::FerriteChoke),
 }
 
 /// An air-wound coax choke ("ugly balun"): `turns` of coax with outer diameter `coax_d`
@@ -227,12 +231,23 @@ impl LoadKind {
         }
     }
 
-    /// The kind as one the file formats know: a choke becomes its L-C trap.
-    pub fn plain(&self) -> LoadKind {
+    /// The kind as one the file formats know: a coax choke becomes its L-C trap, a
+    /// ferrite choke its impedance at `freq_hz`.
+    pub fn plain(&self, freq_hz: f64) -> LoadKind {
         match self {
             LoadKind::Choke(c) => c.as_lc(),
+            LoadKind::Ferrite(c) => {
+                let z = c.impedance(freq_hz);
+                LoadKind::Rx { r: z.re, x: z.im }
+            }
             k => k.clone(),
         }
+    }
+
+    /// A choke of this program's own (coax or ferrite), which other programs read as a
+    /// plainer part.
+    pub fn is_choke(&self) -> bool {
+        matches!(self, LoadKind::Choke(_) | LoadKind::Ferrite(_))
     }
 
     pub fn impedance(&self, freq_hz: f64) -> num_complex::Complex64 {
@@ -243,6 +258,7 @@ impl LoadKind {
         let f_mhz = freq_hz * 1e-6;
         match *self {
             LoadKind::Choke(c) => c.as_lc().impedance(freq_hz),
+            LoadKind::Ferrite(c) => c.impedance(freq_hz),
             LoadKind::Rx { r, x } => C::new(r, x),
             LoadKind::Lc { l_uh, c_pf, q } => {
                 let xl = f_mhz * l_uh * TWO_PI;
@@ -740,11 +756,17 @@ pub struct Transformer {
     pub k: f64,
     /// Q of the windings on the core: core loss (0 = no loss).
     pub q: f64,
+    /// A real ferrite core: the primary's inductance and loss then follow the mix's
+    /// permeability with frequency, from `turns` primary turns, and `l_uh` and `q` are unused.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub core: Option<crate::ferrite::Core>,
+    /// Primary turns on `core`.
+    pub turns: f64,
 }
 
 impl Default for Transformer {
     fn default() -> Self {
-        Transformer { ratio: 49.0, l_uh: 0.0, k: 1.0, q: 0.0 }
+        Transformer { ratio: 49.0, l_uh: 0.0, k: 1.0, q: 0.0, core: None, turns: 3.0 }
     }
 }
 
@@ -770,17 +792,22 @@ impl Transformer {
     /// the secondary's ends.
     pub fn admittance(&self, freq_hz: f64, reversed: bool) -> (num_complex::Complex64, num_complex::Complex64, num_complex::Complex64) {
         use num_complex::Complex64 as C;
-        let w = 2.0 * std::f64::consts::PI * freq_hz;
         // a small winding resistance keeps a tightly coupled (or ideal) transformer's
         // admittances finite
         let r_w = C::new(1e-3, 0.0);
         let n2 = if self.ratio > 0.0 { self.ratio } else { 1.0 };
         // the T equivalent referred to the primary: leakage (1 − k)L1 in series on each
-        // side, kL1 across; a lossy core makes each inductance jωL(1 − j/Q)
-        let (y11, y12, y22) = if self.l_uh > 0.0 {
+        // side, kL1 across.  The core's loss (jωL(1 − j/Q), or a mix's complex
+        // permeability) is in the magnetising branch only: leakage flux runs in the air,
+        // so the leakage is lossless and keeps its low-frequency value
+        let (y11, y12, y22) = if let Some(jw_l) = self.primary_z(freq_hz) {
             let k = self.k.clamp(0.0, 1.0);
-            let jw_l = C::new(0.0, w * self.l_uh * 1e-6) * if self.q > 0.0 { C::new(1.0, -1.0 / self.q) } else { C::new(1.0, 0.0) };
-            let (zs, zm) = (jw_l * (1.0 - k) + r_w, jw_l * k);
+            let l0 = match &self.core {
+                Some(c) => c.al_nh() * self.turns * self.turns * 1e-9,
+                None => self.l_uh * 1e-6,
+            };
+            let w = 2.0 * std::f64::consts::PI * freq_hz;
+            let (zs, zm) = (C::new(0.0, w * l0 * (1.0 - k)) + r_w, jw_l * k);
             let (z11, z12) = (zs + zm, zm);
             let det = z11 * z11 - z12 * z12;
             (z11 / det, -z12 / det, z11 / det)
@@ -791,6 +818,23 @@ impl Transformer {
         let n = n2.sqrt();
         let s = if reversed { -1.0 } else { 1.0 };
         (y11, y12 * (s / n), y22 / n2)
+    }
+
+    /// The primary winding's impedance jωL1 (complex for a lossy core) at `freq_hz`; None
+    /// for an ideal transformer.
+    pub fn primary_z(&self, freq_hz: f64) -> Option<num_complex::Complex64> {
+        use num_complex::Complex64 as C;
+        if let Some(core) = &self.core {
+            let z = core.winding_z(self.turns, freq_hz);
+            return (z.norm() > 0.0).then_some(z);
+        }
+        let w = 2.0 * std::f64::consts::PI * freq_hz;
+        (self.l_uh > 0.0).then(|| C::new(0.0, w * self.l_uh * 1e-6) * if self.q > 0.0 { C::new(1.0, -1.0 / self.q) } else { C::new(1.0, 0.0) })
+    }
+
+    /// Whether the windings are coupled inductors (not an ideal transformer).
+    pub fn real(&self) -> bool {
+        self.core.is_some() || self.l_uh > 0.0
     }
 
     pub fn label(&self) -> String {
@@ -1074,7 +1118,7 @@ impl Antenna {
                 a.wires.push(Wire::new([0.0, 0.0, 9.8], [0.0, 0.0, 0.0], 2.5e-3));
                 a.sources.push(Source { wire: 1, pos: 0.5, phase_deg: 0.0, volts: 1.0, current: false });
                 // 49:1 on an FT240-43 with 3 primary turns, fed from a small junction wire
-                let x = Transformer { ratio: 49.0, l_uh: core_l_uh(1075.0, 3.0), k: 0.99, q: 0.0 };
+                let x = Transformer { ratio: 49.0, l_uh: core_l_uh(1075.0, 3.0), k: 0.99, q: 0.0, ..Transformer::default() };
                 crate::matching::feed_through_transformer(&mut a, 0, x);
                 // the inside of the coax: 10 m of RG-58 from the rig, a small feed wire beside
                 // the foot of the coax, up to the transformer's junction wire
@@ -1205,7 +1249,7 @@ mod choke_transformer_tests {
     #[test]
     fn real_transformer_has_magnetising_and_leakage_effects() {
         // 49:1 on an FT240-43 with 3 primary turns: about 9.7 µH
-        let x = Transformer { ratio: 49.0, l_uh: core_l_uh(1075.0, 3.0), k: 0.99, q: 0.0 };
+        let x = Transformer { ratio: 49.0, l_uh: core_l_uh(1075.0, 3.0), k: 0.99, q: 0.0, ..Transformer::default() };
         let zl = C::new(2450.0, 0.0);
         let lo = z_in(x.admittance(3.6e6, false), zl);
         let mid = z_in(x.admittance(14e6, false), zl);
@@ -1219,5 +1263,43 @@ mod choke_transformer_tests {
         // a lossy core loses power: the input resistance includes it
         let lossy = Transformer { q: 2.0, ..x };
         assert!(z_in(lossy.admittance(3.6e6, false), zl).re != lo.re);
+    }
+
+    #[test]
+    fn transformer_on_a_real_core() {
+        use crate::ferrite::{Core, Mix};
+        // 3 primary turns on an FT240-43: about the 9.7 µH above at low frequency, but the
+        // permeability falls and the loss rises through HF
+        let x = Transformer { ratio: 49.0, k: 0.99, core: Some(Core { mix: Mix::M43, ..Core::default() }), turns: 3.0, ..Transformer::default() };
+        let l_at = |f: f64| x.primary_z(f).unwrap().im / (2.0 * std::f64::consts::PI * f) * 1e6;
+        let q_at = |f: f64| { let z = x.primary_z(f).unwrap(); z.im / z.re };
+        println!("L {:.2} / {:.2} / {:.2} µH, Q {:.2} / {:.2} / {:.2}", l_at(0.5e6), l_at(7e6), l_at(28e6), q_at(0.5e6), q_at(7e6), q_at(28e6));
+        assert!((l_at(0.1e6) - 9.7).abs() < 1.0);
+        assert!(l_at(28e6) < 0.3 * l_at(1e6));
+        assert!(q_at(1e6) > 10.0 && q_at(14e6) < 1.5);
+        // through the transformer, a matched 2450 Ω load is about 50 Ω mid-band, with the
+        // core's loss in the input resistance's share
+        let zl = C::new(2450.0, 0.0);
+        let z = z_in(x.admittance(7e6, false), zl);
+        println!("7 MHz: {z:.1}");
+        assert!((z.re - 50.0).abs() < 10.0 && z.im.abs() < 15.0, "{z}");
+        // a real core loses power where an ideal one does not: an efficiency below 1
+        let v = 1.0;
+        let (y11, y12, y22) = x.admittance(7e6, false);
+        let i1 = v / z;
+        let v2 = -y12 * v / (y22 + 1.0 / zl);
+        let (p_in, p_out) = ((v * i1.conj()).re, (v2 * (v2 / zl).conj()).re);
+        let _ = y11;
+        println!("efficiency at 7 MHz {:.1} %", 100.0 * p_out / p_in);
+        assert!(p_out < p_in && p_out > 0.8 * p_in);
+    }
+
+    #[test]
+    fn ferrite_load_files_as_its_impedance() {
+        let c = crate::ferrite::FerriteChoke::default();
+        let k = LoadKind::Ferrite(c);
+        assert!(k.is_choke());
+        let LoadKind::Rx { r, x } = k.plain(14e6) else { panic!() };
+        assert_eq!(C::new(r, x), c.impedance(14e6));
     }
 }

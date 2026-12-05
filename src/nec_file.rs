@@ -832,8 +832,9 @@ pub fn write(ant: &Antenna) -> String {
             cm(&mut o, &format!("wireant transformer {} {}", i + 1, serde_json::to_string(&(x, t.reversed)).unwrap_or_default()));
         }
     }
-    // loads NEC has no card for (coax chokes, written as their L-C trap)
-    for (i, l) in ant.loads.iter().enumerate().filter(|(_, l)| matches!(l.kind, LoadKind::Choke(_))) {
+    // loads NEC has no card for (coax chokes, written as their L-C trap; ferrite chokes as
+    // their R + jX at this frequency)
+    for (i, l) in ant.loads.iter().enumerate().filter(|(_, l)| l.kind.is_choke()) {
         cm(&mut o, &format!("wireant load {} {}", i + 1, serde_json::to_string(&l.kind).unwrap_or_default()));
     }
     if ant.ground.second.enabled && ant.ground.kind != GroundKind::Free {
@@ -896,8 +897,8 @@ pub fn write(ant: &Antenna) -> String {
             continue;
         }
         let (tag, s) = (l.wire + 1, seg_of(l.wire, l.pos));
-        match l.kind.plain() {
-            LoadKind::Choke(_) => unreachable!(),
+        match l.kind.plain(f_hz) {
+            LoadKind::Choke(_) | LoadKind::Ferrite(_) => unreachable!(),
             LoadKind::Rx { r, x } => o += &format!("LD 4 {tag} {s} {s} {} {}\n", n(r), n(x)),
             LoadKind::Rlc { r, l_uh, c_pf, parallel } => {
                 o += &format!("LD {} {tag} {s} {s} {} {:.6E} {:.6E}\n", if parallel { 1 } else { 0 }, n(r), l_uh * 1e-6, c_pf * 1e-12)
@@ -969,8 +970,14 @@ mod tests {
     #[test]
     fn transformers_and_chokes_round_trip() {
         let mut a = Antenna::example(0);
-        let x = Transformer { ratio: 49.0, l_uh: 9.7, k: 0.99, q: 3.0 };
+        let x = Transformer { ratio: 49.0, l_uh: 9.7, k: 0.99, q: 3.0, ..Transformer::default() };
         crate::matching::feed_through_transformer(&mut a, 0, x).unwrap();
+        // and a second on a real core
+        let core = crate::ferrite::Core { mix: crate::ferrite::Mix::M43, stack: 2.0, ..Default::default() };
+        let mut t2 = a.lines[0].clone();
+        t2.transformer = Some(Transformer { core: Some(core), turns: 2.0, ..x });
+        a.lines.push(t2);
+        a.loads.push(Load { wire: 0, pos: 0.75, kind: LoadKind::Ferrite(crate::ferrite::FerriteChoke { core, turns: 5.0, c_pf: 2.5 }) });
         a.lines[0].shunt_a = Some(LoadKind::Lc { l_uh: 0.0, c_pf: 100.0, q: 0.0 });
         a.lines[0].reversed = true;
         a.loads.push(Load { wire: 0, pos: 0.25, kind: LoadKind::Choke(Choke::default()) });
@@ -983,8 +990,13 @@ mod tests {
         let plain: String = text.lines().filter(|l| !l.contains("wireant transformer") && !l.contains("wireant parts")).map(|l| format!("{l}\n")).collect();
         let b = parse(&plain, "x").unwrap().ant;
         let f = a.freq_mhz * 1e6;
-        let (p, q) = (a.lines[0].network(f).unwrap(), b.lines[0].network(f).unwrap());
-        assert!((p.0 - q.0).norm() < 1e-6 * p.0.norm() && (p.1 - q.1).norm() < 1e-6 * p.1.norm() && (p.2 - q.2).norm() < 1e-6 * p.2.norm());
+        for i in 0..2 {
+            let (p, q) = (a.lines[i].network(f).unwrap(), b.lines[i].network(f).unwrap());
+            assert!((p.0 - q.0).norm() < 1e-6 * p.0.norm() && (p.1 - q.1).norm() < 1e-6 * p.1.norm() && (p.2 - q.2).norm() < 1e-6 * p.2.norm());
+        }
+        // and the ferrite choke as an LD 4 card with its impedance at this frequency
+        let z = b.loads.last().unwrap().impedance(f);
+        assert!((z - a.loads.last().unwrap().impedance(f)).norm() < 1e-3 * z.norm(), "{z}");
     }
 
     #[test]

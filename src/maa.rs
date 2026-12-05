@@ -120,6 +120,8 @@ pub fn parse(text: &str) -> Result<Antenna, String> {
                 "insulation".into()
             } else if raw.starts_with("choke") {
                 "chokes".into()
+            } else if raw.starts_with("ferrite") {
+                "ferrite chokes".into()
             } else {
                 ORDER.get(star_sections).map(|s| s.to_string()).unwrap_or_default()
             };
@@ -222,6 +224,18 @@ pub fn parse(text: &str) -> Result<Antenna, String> {
                     ant.loads[li - 1].kind = LoadKind::Choke(c);
                 }
             }
+            "ferrite chokes" => {
+                if pending == usize::MAX {
+                    pending = f(v.first(), 0.0) as usize;
+                    continue;
+                }
+                let li = f(v.first(), 0.0) as usize;
+                let mix = crate::ferrite::Mix::from_number(f(v.get(1), 0.0) as u32);
+                if let (true, Some(mix), true) = (li >= 1 && li <= ant.loads.len(), mix, v.len() >= 8) {
+                    let core = crate::ferrite::Core { mix, od: f(v.get(2), 0.0), id: f(v.get(3), 0.0), h: f(v.get(4), 0.0), stack: f(v.get(5), 1.0) };
+                    ant.loads[li - 1].kind = LoadKind::Ferrite(crate::ferrite::FerriteChoke { core, turns: f(v.get(6), 1.0), c_pf: f(v.get(7), 0.0) });
+                }
+            }
             "terrain" => {
                 // this program's extension: a count, then one profile per line
                 // (bearing, then distance and height pairs)
@@ -320,8 +334,8 @@ pub fn write(ant: &Antenna) -> String {
     }
     o += &format!("*** Load ***\n{},\t1\n", ant.loads.len());
     for l in &ant.loads {
-        match l.kind.plain() {
-            LoadKind::Choke(_) => unreachable!(),
+        match l.kind.plain(ant.freq_mhz * 1e6) {
+            LoadKind::Choke(_) | LoadKind::Ferrite(_) => unreachable!(),
             LoadKind::Rx { r, x } => o += &format!("{},\t1,\t{},\t{}\n", pos_label(l.wire, l.pos), g(r), g(x)),
             LoadKind::Lc { l_uh, c_pf, q } => {
                 o += &format!("{},\t0,\t{},\t{},\t{}\n", pos_label(l.wire, l.pos), g(l_uh), g(c_pf), g(q))
@@ -369,6 +383,23 @@ pub fn write(ant: &Antenna) -> String {
     if !chokes.is_empty() {
         o += &format!("*** Chokes ***\n{}\n{}\n", chokes.len(), chokes.join("\n"));
     }
+    // and ferrite chokes, read elsewhere as their R + jX at the design frequency:
+    // load, mix, OD, ID, height (m), cores stacked, turns, C (pF)
+    let ferrite: Vec<String> = ant
+        .loads
+        .iter()
+        .enumerate()
+        .filter_map(|(i, l)| match l.kind {
+            LoadKind::Ferrite(c) => Some(format!(
+                "{},\t{},\t{},\t{},\t{},\t{},\t{},\t{}",
+                i + 1, c.core.mix.number(), g(c.core.od), g(c.core.id), g(c.core.h), g(c.core.stack), g(c.turns), g(c.c_pf)
+            )),
+            _ => None,
+        })
+        .collect();
+    if !ferrite.is_empty() {
+        o += &format!("*** Ferrite chokes ***\n{}\n{}\n", ferrite.len(), ferrite.join("\n"));
+    }
     if ant.ground.eps_r != 13.0 || ant.ground.sigma_ms != 5.0 {
         o += &format!("*** Ground ***\n{},\t{}\n", g(ant.ground.eps_r), g(ant.ground.sigma_ms));
     }
@@ -397,6 +428,8 @@ mod tests {
     fn chokes_round_trip() {
         let mut a = Antenna::example(0);
         a.loads.push(Load { wire: 0, pos: 0.25, kind: LoadKind::Choke(Choke { turns: 6.5, form_d: 0.11, coax_d: 0.0103, length: 0.09, q: 25.0 }) });
+        let core = crate::ferrite::Core { mix: crate::ferrite::Mix::M52, od: 0.0259, id: 0.0128, h: 0.0286, stack: 4.0 };
+        a.loads.push(Load { wire: 0, pos: 0.75, kind: LoadKind::Ferrite(crate::ferrite::FerriteChoke { core, turns: 1.0, c_pf: 0.3 }) });
         let text = write(&a);
         let back = parse(&text).unwrap();
         assert_eq!(back.loads, a.loads, "{text}");

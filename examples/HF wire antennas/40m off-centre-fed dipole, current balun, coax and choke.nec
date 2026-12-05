@@ -1,0 +1,86 @@
+CM 40m off-centre-fed dipole, current balun, coax and choke
+CM An off-centre-fed dipole for 40 m, 10 m up, modelled with its feed and the
+CM +& outside of its coax. The wire is 20.36 m long and fed 6.1 m from one end
+CM +& (30% along) through a 4:1 current (Guanella) balun: two 1:1
+CM +& transmission-line windings, inputs in parallel and outputs in series.
+CM +& They are the two 1:1 transformers (lines 1 and 2), whose outputs are the
+CM +& two halves of a 20 cm gap between the legs (wires 2 and 7); the wanted
+CM +& current does not magnetise the core, so these are ideal. The inside of
+CM +& the coax is 20 m of RG-213 (line 3), from the rig (wire 5) to a small
+CM +& junction wire beside the balun (wire 4). The outside of the shield is
+CM +& wire 6, from the centre of the balun's output straight down to the
+CM +& station ground. Between the shield and the balun's output is the
+CM +& windings' common-mode impedance (load 1): 8 bifilar turns on two stacked
+CM +& FT240-31s, 5.5 kohm on 40 m, from #31's measured permeability. A ferrite
+CM +& choke 0.5 m above the ground (load 2: 7 turns of the coax through three
+CM +& FT240-31s) stops the shield resonating.\n\nThe leg lengths and feed point
+CM +& give the lowest SWR at the rig across 7.0-7.2 MHz with 20 m kept at 2:1
+CM +& or better.\n\nModelled at 7.1 MHz over average ground (relative
+CM +& permittivity 13, conductivity 5 mS/m) with the Galerkin engine:\nGain 4.7
+CM +& dBi at 67 degrees elevation.\nAt the rig 65.6 - j2.1 ohm, SWR 1.31 to 50
+CM +& ohm (1.38 at 7.0 MHz, 1.40 at 7.2 MHz); SWR below 2 from 6.78 to 7.47
+CM +& MHz.\nCommon-mode current on the shield peaks at 11% of the current at
+CM +& the balun's output.\nPower: 57% radiated, 17% lost in the ground, 16% in
+CM +& the ferrite (most of it in the balun's windings), 9% in the coax and 1%
+CM +& in the wires.\n\nThe same antenna with other feeds, 40 m then 20 m
+CM +& (shield current, gain, power lost in ferrite):\nThis model: 11% / 41%,
+CM +& 4.7 / 6.1 dBi, 16% / 4%.\nCurrent balun, no choke at the ground: 99% /
+CM +& 14%, 4.0 / 6.4 dBi, 15% / 3%.\nA perfect current balun, no choke: 163% /
+CM +& 11%, 3.8 / 6.5 dBi.\nA perfect current balun and the choke at the ground:
+CM +& 8% / 34%, 5.5 / 6.2 dBi, 0.4% / 2%.\nA voltage balun (the shield joined
+CM +& to one side of the feed) with chokes at both ends of the shield, the
+CM +& sample "40m off-centre-fed dipole, voltage balun, coax and chokes": 9% /
+CM +& 41%, 4.8 / 5.9 dBi, 13% / 5%, plus 2% in its core; its best legs are
+CM +& 20.08 m fed 31.5% along, SWR 1.73 at worst on 40 m.\nOn 40 m the 10 m of
+CM +& shield, grounded at the foot, is close to a quarter wave: the off-centre
+CM +& antenna's field drives it into resonance whatever the balun, so even a
+CM +& perfect balun leaves more current on the shield than on the antenna. The
+CM +& choke at the ground breaks the resonance. The balun's own choking
+CM +& impedance then sits where the voltage on the shield is high, and its
+CM +& resistance takes 16% of the power: windings with more turns or cores
+CM +& would take less.\n\nOther bands, at the rig, with the coax's loss scaled
+CM +& with frequency:\n14.15 MHz: 6.1 dBi at 28 degrees, SWR 2.01; the shield
+CM +& carries 41%, and the ferrite takes 4%. Without the choke at the ground
+CM +& the shield carries 14%: on 20 m it is better left off.\n21.2 MHz: 7.3 dBi
+CM +& at 19 degrees, SWR 5.37; the shield carries 96% and the coax loses 41% to
+CM +& the mismatch.\n28.5 MHz: 6.0 dBi at 15 degrees, SWR 2.37; the shield
+CM +& carries 106%.\nThe coax's loss is set for 7.1 MHz; change it with the
+CM +& frequency. The segments are lambda/800 to lambda/80, where the Galerkin
+CM +& engine has converged. NEC-2 needs finer ones around the short gap wires
+CM +& (at lambda/3200 to lambda/320 it comes within 0.3 dB) and ignores the
+CM +& coax's loss, so it shows about 1 dB more gain here.
+CM written by wireant
+CM wireant settings {"z0":50.0,"material":"cu_wire","user_rho":1.72e-8,"user_mu"
+CM +&:1.0,"fb_az":120.0,"fb_el":60.0,"seg":{"dm1":800.0,"dm2":80.0,"sc":2.0,"ec"
+CM +&:1},"wire_seg":[-1,0,-1,3,3,-1,0],"open_ends":false,"source_pos":[0.5],"sou
+CM +&rce_current":[false],"load_pos":[0.0,0.95],"slope_deg":0.0,"downhill_deg":0
+CM +&.0,"terrain":{"enabled":false,"profiles":[]},"surface_wires":"in_soil"}
+CM wireant line 2 0.66 1.9 20
+CM wireant transformer 1 [{"ratio":1.0,"l_uh":0.0,"k":1.0,"q":0.0,"turns":3.0},f
+CM +&alse]
+CM wireant transformer 3 [{"ratio":1.0,"l_uh":0.0,"k":1.0,"q":0.0,"turns":3.0},f
+CM +&alse]
+CM wireant load 1 {"type":"ferrite","core":{"mix":"31","od":0.061,"id":0.03555,"
+CM +&h":0.0127,"stack":2.0},"turns":8.0,"c_pf":3.0}
+CM wireant load 2 {"type":"ferrite","core":{"mix":"31","od":0.061,"id":0.03555,"
+CM +&h":0.0127,"stack":3.0},"turns":7.0,"c_pf":3.0}
+CE
+GW 1 16 0.1 0 10 6.108 0 10 8.000000E-4
+GW 2 3 0 0 10 0.1 0 10 1.000000E-3
+GW 3 30 -0.1 0 10 -14.252 0 10 8.000000E-4
+GW 4 3 0 -1 9 0 -1 9.211121 2.110000E-3
+GW 5 3 0 -1 0.5 0 -1 0.711121 2.110000E-3
+GW 6 22 0 0 10 0 0 0 5.150000E-3
+GW 7 3 -0.1 0 10 0 0 10 1.000000E-3
+GE 1
+GN 2 0 0 0 13 0.005
+LD 5 0 0 0 5.800000E7
+LD 4 6 1 1 5460.950974 69.019088
+LD 4 6 21 21 6215.443223 -595.837828
+EX 0 5 2 0 1 0
+NT 4 2 2 2 5.000000E2 0 -5.000000E2 0 5.000000E2 0
+TL 5 2 4 2 50 30.30303 0 0 0 0
+NT 4 2 7 2 5.000000E2 0 -5.000000E2 0 5.000000E2 0
+FR 0 1 0 0 7.1 0
+RP 0 91 361 1000 0 0 1 1
+EN
