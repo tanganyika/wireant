@@ -28,9 +28,10 @@ CM +& 4.7 / 6.1 dBi, 16% / 4%.\nCurrent balun, no choke at the ground: 99% /
 CM +& 14%, 4.0 / 6.4 dBi, 15% / 3%.\nA perfect current balun, no choke: 163% /
 CM +& 11%, 3.8 / 6.5 dBi.\nA perfect current balun and the choke at the ground:
 CM +& 8% / 34%, 5.5 / 6.2 dBi, 0.4% / 2%.\nA voltage balun (the shield joined
-CM +& to one side of the feed) with chokes at both ends of the shield: 9% /
-CM +& 41%, 4.8 / 5.9 dBi, 13% / 5%, plus 2% in its core; its best legs were
-CM +& 20.08 m fed 31.5% along, SWR 1.75 at worst on 40 m.\nOn 40 m the 10 m of
+CM +& to one side of the feed) with chokes at both ends of the shield, the
+CM +& sample "40m off-centre-fed dipole, voltage balun, coax and chokes": 9% /
+CM +& 41%, 4.8 / 5.9 dBi, 13% / 5%, plus 2% in its core; its best legs are
+CM +& 20.08 m fed 31.5% along, SWR 1.73 at worst on 40 m.\nOn 40 m the 10 m of
 CM +& shield, grounded at the foot, is close to a quarter wave: the off-centre
 CM +& antenna's field drives it into resonance whatever the balun, so even a
 CM +& perfect balun leaves more current on the shield than on the antenna. The

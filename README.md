@@ -669,8 +669,9 @@ in NEC format (the same files are in [`examples/`](examples)), sorted into folde
 (Yagis, Moxons, quads, delta loops), VHF and UHF beams, HF and VHF verticals, verticals with
 buried or ground radials (including a 40 m 4-square), verticals with elevated radials, and
 HF wire antennas (dipoles, inverted Vs, a fan dipole, a ZS6BKW, a loop, an off-centre-fed
-dipole on its own and again with a 4:1 current balun, its coax and the coax's shield with a
-ferrite choke, and a small magnetic loop). Each one is optimised for gain and SWR at its design
+dipole on its own and twice more with its coax and the coax's shield, once through a 4:1
+current balun with a ferrite choke and once through a voltage balun with two, and a small
+magnetic loop). Each one is optimised for gain and SWR at its design
 frequency over average ground, and its Comment (Geometry tab) describes the antenna and gives the
 modelled gain, feed impedance, SWR and bandwidth. Unzip them anywhere and open them with
 File → Open.
