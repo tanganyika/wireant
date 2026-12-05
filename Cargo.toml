@@ -1,6 +1,6 @@
 [package]
 name = "wireant"
-version = "0.12.6"
+version = "0.13.0"
 edition = "2024"
 description = "Program for modelling antennas (Galerkin, MININEC and NEC-2 engines)"
 license = "GPL-3.0-or-later"
