@@ -797,10 +797,17 @@ impl Transformer {
         let r_w = C::new(1e-3, 0.0);
         let n2 = if self.ratio > 0.0 { self.ratio } else { 1.0 };
         // the T equivalent referred to the primary: leakage (1 − k)L1 in series on each
-        // side, kL1 across; a lossy core makes each inductance jωL(1 − j/Q)
+        // side, kL1 across.  The core's loss (jωL(1 − j/Q), or a mix's complex
+        // permeability) is in the magnetising branch only: leakage flux runs in the air,
+        // so the leakage is lossless and keeps its low-frequency value
         let (y11, y12, y22) = if let Some(jw_l) = self.primary_z(freq_hz) {
             let k = self.k.clamp(0.0, 1.0);
-            let (zs, zm) = (jw_l * (1.0 - k) + r_w, jw_l * k);
+            let l0 = match &self.core {
+                Some(c) => c.al_nh() * self.turns * self.turns * 1e-9,
+                None => self.l_uh * 1e-6,
+            };
+            let w = 2.0 * std::f64::consts::PI * freq_hz;
+            let (zs, zm) = (C::new(0.0, w * l0 * (1.0 - k)) + r_w, jw_l * k);
             let (z11, z12) = (zs + zm, zm);
             let det = z11 * z11 - z12 * z12;
             (z11 / det, -z12 / det, z11 / det)
