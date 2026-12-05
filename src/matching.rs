@@ -162,11 +162,43 @@ pub(crate) fn add_feed_wire(ant: &mut Antenna, lambda: f64, k: usize) -> usize {
 pub(crate) fn feed_through_transformer(ant: &mut Antenna, si: usize, x: Transformer) -> Option<usize> {
     let s = ant.sources.get(si)?.clone();
     let lambda = ant.lambda();
+    // a source at an open wire end (an end-fed wire) has nothing for the secondary's other
+    // terminal: put the secondary on a short junction wire from that end, as on a real
+    // end-fed antenna, where a counterpoise or the coax's shield joins its far end
+    let (sec_wire, sec_pos) = match open_end(ant, s.wire, s.pos) {
+        Some(p) => (add_junction_wire(ant, s.wire, p, lambda), 0.5),
+        None => (s.wire, s.pos),
+    };
     let f = add_feed_wire(ant, lambda, ant.lines.len());
     ant.sources[si].wire = f;
     ant.sources[si].pos = 0.5;
-    ant.lines.push(TLine::transformer(f, 0.5, s.wire, s.pos, x, 0.0));
+    ant.lines.push(TLine::transformer(f, 0.5, sec_wire, sec_pos, x, 0.0));
     Some(ant.lines.len() - 1)
+}
+
+/// The end point if `pos` on `wire` is one of its ends and nothing joins it there (no
+/// other wire, and not the ground under a wire standing on it).
+pub(crate) fn open_end(ant: &Antenna, wire: usize, pos: f64) -> Option<[f64; 3]> {
+    let w = ant.wires.get(wire)?;
+    let p = if pos <= 1e-9 { w.p1 } else if pos >= 1.0 - 1e-9 { w.p2 } else { return None };
+    let tol = 1e-4;
+    let near = |q: [f64; 3]| dot(sub(p, q), sub(p, q)).sqrt() < tol;
+    let joined = ant.wires.iter().enumerate().any(|(i, o)| i != wire && (near(o.p1) || near(o.p2)));
+    let grounded = ant.ground.kind != GroundKind::Free && p[2].abs() < tol;
+    (!joined && !grounded).then_some(p)
+}
+
+/// A short wire (λ/200) from the open end `p` of `wire`: straight down when there is
+/// room above the ground, else carrying on beyond the end.  Returns its index.
+fn add_junction_wire(ant: &mut Antenna, wire: usize, p: [f64; 3], lambda: f64) -> usize {
+    let len = lambda / 200.0;
+    let w = &ant.wires[wire];
+    let other = if dot(sub(w.p1, p), sub(w.p1, p)) < 1e-12 { w.p2 } else { w.p1 };
+    let dir = if ant.ground.kind != GroundKind::Free && p[2] > 3.0 * len { [0.0, 0.0, -1.0] } else { unit(sub(p, other)) };
+    let mut j = Wire::new(p, add(p, dir, len), w.r);
+    j.seg = 3;
+    ant.wires.push(j);
+    ant.wires.len() - 1
 }
 
 fn move_source(ant: &mut Antenna, wire: usize, pos: f64) {
@@ -450,3 +482,41 @@ mod tests {
     }
 }
 
+
+#[cfg(test)]
+mod feed_through_tests {
+    use crate::model::*;
+
+    #[test]
+    fn end_fed_wire_gets_a_junction() {
+        // a 20 m wire fed at its open end through 49:1, over real ground and in free space,
+        // from either end: the secondary goes on a junction wire and Galerkin calculates
+        for (ground, pos) in [(GroundKind::Real, 0.0), (GroundKind::Real, 1.0), (GroundKind::Free, 0.0)] {
+            let mut a = Antenna::example(0);
+            a.freq_mhz = 7.1;
+            a.wires = vec![Wire::new([0.0, 0.0, 10.0], [20.0, 0.0, 10.0], 1e-3)];
+            a.ground.kind = ground;
+            a.engine = Engine::Galerkin;
+            a.sources = vec![Source { wire: 0, pos, ..Source::default() }];
+            let t = super::feed_through_transformer(&mut a, 0, Transformer::default()).unwrap();
+            assert_eq!(a.wires.len(), 3, "radiator, junction, feed wire");
+            assert_eq!((a.lines[t].b_wire, a.lines[t].b_pos), (1, 0.5));
+            let j = &a.wires[1];
+            assert!((j.p1[2] - 10.0).abs() < 1e-9);
+            if ground == GroundKind::Real {
+                assert!(j.p2[2] < 10.0, "junction hangs down");
+            }
+            let r = crate::mom::calculate(&a).unwrap().result;
+            println!("{ground:?} from {pos}: Z {:.1}", r.z);
+            assert!(r.z.re > 0.0);
+        }
+        // a centre-fed dipole or a vertical's grounded base keeps the source's place
+        let mut a = Antenna::example(0);
+        let before = a.wires.len();
+        super::feed_through_transformer(&mut a, 0, Transformer { ratio: 4.0, ..Transformer::default() });
+        assert_eq!(a.wires.len(), before + 1);
+        let mut v = Antenna::example(3);
+        super::feed_through_transformer(&mut v, 0, Transformer { ratio: 4.0, ..Transformer::default() });
+        assert_eq!((v.wires.len(), v.lines[0].b_wire, v.lines[0].b_pos), (2, 0, 0.0));
+    }
+}

@@ -1781,13 +1781,29 @@ impl App {
             for r in [49.0, 9.0, 4.0, 1.0, 0.25] {
                 let x = Transformer { ratio: r, ..Transformer::default() };
                 if ui.button(format!("{} transformer at the source", x.label())).clicked() {
+                    let s = self.ant.sources[0].clone();
+                    let n = self.ant.wires.len();
+                    let end_fed = crate::matching::open_end(&self.ant, s.wire, s.pos).is_some();
                     crate::matching::feed_through_transformer(&mut self.ant, 0, x);
+                    let mut msg = if end_fed {
+                        format!(
+                            "{} transformer: the source moved to feed wire {}, and the secondary is on a short junction wire {} from the end of wire {}. Join a counterpoise or the coax's shield to the junction wire's far end.",
+                            x.label(), self.ant.wires.len(), n + 1, s.wire + 1
+                        )
+                    } else {
+                        format!("{} transformer: the source moved to feed wire {}, the primary; the secondary is where the source was.", x.label(), self.ant.wires.len())
+                    };
+                    if self.ant.engine == Engine::Mininec {
+                        self.ant.engine = Engine::Galerkin;
+                        msg += " Engine set to Galerkin (MININEC has no transformers).";
+                    }
+                    self.status = msg;
                     ui.close();
                 }
             }
         })
         .response
-        .on_hover_text("Moves the source onto a small feed wire beside the antenna, which feeds the transformer's primary; the secondary goes where the source was");
+        .on_hover_text("Moves the source onto a small feed wire beside the antenna (wire numbers shown on the View tab), which feeds the transformer's primary; the secondary goes where the source was. A source at an open wire end (an end-fed wire) gets a short junction wire there for the secondary, where a counterpoise or the coax's shield joins");
     }
 
     /// Transformers (baluns and ununs): lines with a transformer in place of the line.

@@ -122,7 +122,11 @@ engines only.
 antenna, which feeds the primary, and the secondary goes where the source was. The small wire is
 too short to radiate; it is the usual NEC way to feed a network. For an end-fed antenna, the
 secondary sits on a short wire (a few tens of cm) between the end of the radiator and the
-counterpoise or coax shield, so the model has the transformer's two terminals.
+counterpoise or coax shield, so the model has the transformer's two terminals. When the source
+is at an open wire end, **Feed through…** adds that junction wire itself (hanging down from the
+end, or carrying on beyond it near the ground); join a counterpoise or a wire for the coax's
+shield to its far end, or the feed impedance will be far from what the real antenna shows. If
+the engine is MININEC, it changes to Galerkin.
 
 - **Ratio N:1**: the impedance ratio. The secondary sees N times the primary's impedance (the turns
   ratio is √N). Below 1 it steps up the other way.
