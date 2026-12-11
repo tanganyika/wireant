@@ -349,7 +349,8 @@ pub fn write(ant: &Antenna) -> String {
     }
     o += &format!(
         "*** Segmentation ***\n{},\t{},\t{},\t{}\n",
-        g(ant.seg.dm1), g(ant.seg.dm2), g(ant.seg.sc), ant.seg.ec
+        // MMANA reads DM1 and DM2 as integers and refuses "800.0"
+        ant.seg.dm1.round() as i64, ant.seg.dm2.round() as i64, g(ant.seg.sc), ant.seg.ec
     );
     let gk = match ant.ground.kind {
         GroundKind::Free => 0,
@@ -468,6 +469,16 @@ mod tests {
         let want = (1.8 * 0.015 + 1.8 * 0.0125 + 1.645 * 0.01) / 5.245;
         assert!((a.wires[0].r - want).abs() < 1e-9, "{}", a.wires[0].r);
         assert_eq!(a.wires[1].r, 0.002);
+    }
+
+    /// MMANA refuses a file whose DM1 or DM2 is written as "800.0".
+    #[test]
+    fn segmentation_integers() {
+        let mut a = crate::model::Antenna::default();
+        a.seg.dm1 = 800.0;
+        a.seg.dm2 = 80.0;
+        let t = write(&a);
+        assert!(t.contains("*** Segmentation ***\n800,\t80,\t2.0,\t1\n"), "{t}");
     }
 
     #[test]
