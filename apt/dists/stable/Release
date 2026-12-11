@@ -1,0 +1,20 @@
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Fri, 11 Dec 2026 10:44:08 +0000
+Description: wireant wire antenna modelling
+Label: wireant
+Origin: wireant
+Suite: stable
+MD5Sum:
+ 221eeae7d6cb41007216cae3415a18d6             3096 main/binary-amd64/Packages
+ 6bff11cfd3d6d5dedbab5c67289b3cb9             1083 main/binary-amd64/Packages.gz
+SHA1:
+ 212cdeae841e149e46f3e3e5fd5c6cae0a1f3c22             3096 main/binary-amd64/Packages
+ 49bff1219836a9746b189958726327e01fc45fdb             1083 main/binary-amd64/Packages.gz
+SHA256:
+ f04a63e01dc63153abf84eadaceca0d9c51ca3f4b9db91c51342417b5714be08             3096 main/binary-amd64/Packages
+ 6fb2deab8c4a1b488b8ef2f9b0ffc521daab36b596794346b77dd05ab6fdf84b             1083 main/binary-amd64/Packages.gz
+SHA512:
+ 8c9b493f11c0655f324a603885ce20ce586d575734b217dc73bc13eb812d9f61e01a3eeca04b4f1ad183107e87d73f871f056cb297ffd669fa06095ec06b2474             3096 main/binary-amd64/Packages
+ 44c5c0b98aa8a40b52a3ec812b464d944cb7bd2779ca58d173b73ab20508cc4774a2c7bd08decf74dbeae139e610bbfaddad6dade1562fb94071dd009ce69127             1083 main/binary-amd64/Packages.gz
