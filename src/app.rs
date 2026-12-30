@@ -3232,7 +3232,8 @@ fn pos_pick(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, pos: 
                 *pos = 0.25;
             }
         });
-        if label == "custom" {
+        // (not when an end was just picked: the box would pull it back to 0.1 % or 99.9 %)
+        if label == "custom" && *pos > 1e-9 && *pos < 1.0 - 1e-9 {
             let mut pct = *pos * 100.0;
             if ui.add(crate::num::Num::new(&mut pct).speed(0.5).range(0.1..=99.9).suffix(" %")).changed() {
                 *pos = pct / 100.0;
