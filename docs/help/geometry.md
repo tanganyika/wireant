@@ -131,6 +131,10 @@ away from the radiator, or nothing, for a counterpoise of your own. Without one 
 impedance is far from what the real antenna shows. If the engine is MININEC, it changes to
 Galerkin.
 
+🗑 deletes the transformer. If **Feed through…** put it in, the wires it added go too, with any
+loads on them, and the source goes back to where it was. This also works after saving to a
+`.nec` file and opening it again.
+
 - **Ratio N:1**: the impedance ratio. The secondary sees N times the primary's impedance (the turns
   ratio is √N). Below 1 it steps up the other way.
 - **Primary L**: the primary winding's inductance on its core, AL × turns². ⭕ works it out from a

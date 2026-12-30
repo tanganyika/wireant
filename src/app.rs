@@ -1944,14 +1944,26 @@ impl App {
                 c.next(ui);
                 ui.checkbox(&mut t.reversed, "").on_hover_text("The secondary's ends swapped (winding polarity)");
                 c.next(ui);
-                if ui.small_button("🗑").clicked() {
+                if ui.small_button("🗑").on_hover_text("Delete the transformer, with the wires that Feed through… added for it, and put the source back where it was").clicked() {
                     del = Some(i);
                 }
                 c.end(ui);
             }
         });
         if let Some(i) = del {
-            self.ant.lines.remove(i);
+            let (wires, sources) = (self.ant.wires.len(), self.ant.sources.clone());
+            crate::matching::remove_transformer(&mut self.ant, i);
+            let gone = wires - self.ant.wires.len();
+            self.status = "Transformer deleted".into();
+            if gone > 0 {
+                self.status += &format!(", with the {gone} {} it added", if gone == 1 { "wire" } else { "wires" });
+                // the wire numbers have changed
+                self.selected_wire = None;
+                self.wire_edit = None;
+            }
+            if let Some(s) = self.ant.sources.iter().zip(&sources).find(|(new, old)| new != old).map(|(new, _)| new) {
+                self.status += &format!("; the source is back at {}", pos_label(s.wire, s.pos));
+            }
         }
     }
 
@@ -2706,25 +2718,7 @@ impl App {
 
     /// Remove wire `i` with its sources, loads and transmission lines, renumbering the rest.
     fn delete_wire(&mut self, i: usize) {
-        self.ant.wires.remove(i);
-        self.ant.sources.retain(|s| s.wire != i);
-        self.ant.loads.retain(|l| l.wire != i);
-        self.ant.lines.retain(|t| t.a_wire != i && t.b_wire != i);
-        let shift = |w: &mut usize| {
-            if *w > i {
-                *w -= 1;
-            }
-        };
-        for s in self.ant.sources.iter_mut() {
-            shift(&mut s.wire);
-        }
-        for l in self.ant.loads.iter_mut() {
-            shift(&mut l.wire);
-        }
-        for t in self.ant.lines.iter_mut() {
-            shift(&mut t.a_wire);
-            shift(&mut t.b_wire);
-        }
+        self.ant.delete_wire(i);
         self.selected_wire = None;
     }
 
@@ -3238,7 +3232,8 @@ fn pos_pick(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, pos: 
                 *pos = 0.25;
             }
         });
-        if label == "custom" {
+        // (not when an end was just picked: the box would pull it back to 0.1 % or 99.9 %)
+        if label == "custom" && *pos > 1e-9 && *pos < 1.0 - 1e-9 {
             let mut pct = *pos * 100.0;
             if ui.add(crate::num::Num::new(&mut pct).speed(0.5).range(0.1..=99.9).suffix(" %")).changed() {
                 *pos = pct / 100.0;

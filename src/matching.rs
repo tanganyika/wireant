@@ -187,6 +187,7 @@ impl Counterpoise {
 pub(crate) fn feed_through_transformer_with(ant: &mut Antenna, si: usize, x: Transformer, cp: Counterpoise) -> Option<usize> {
     let s = ant.sources.get(si)?.clone();
     let lambda = ant.lambda();
+    let first_new = ant.wires.len();
     // a source at an open wire end (an end-fed wire) has nothing for the secondary's other
     // terminal: put the secondary on a short junction wire from that end, as on a real
     // end-fed antenna, where a counterpoise or the coax's shield joins its far end
@@ -201,8 +202,52 @@ pub(crate) fn feed_through_transformer_with(ant: &mut Antenna, si: usize, x: Tra
     let f = add_feed_wire(ant, lambda, ant.lines.len());
     ant.sources[si].wire = f;
     ant.sources[si].pos = 0.5;
-    ant.lines.push(TLine::transformer(f, 0.5, sec_wire, sec_pos, x, 0.0));
+    let mut t = TLine::transformer(f, 0.5, sec_wire, sec_pos, x, 0.0);
+    t.inserted = Some(Inserted { wires: (first_new..ant.wires.len()).collect(), source: Some((s.wire, s.pos)) });
+    ant.lines.push(t);
     Some(ant.lines.len() - 1)
+}
+
+/// Deletes the transformer that is line `i`. If [`feed_through_transformer_with`] put it in,
+/// the wires that added go too, with what is on them, and the source goes back to where it
+/// was. If another line feeds this transformer's primary, it feeds the secondary's place
+/// instead, and the junction wire and counterpoise stay for it.
+pub(crate) fn remove_transformer(ant: &mut Antenna, i: usize) {
+    let t = ant.lines.remove(i);
+    let Some(mut ins) = t.inserted else { return };
+    // (the record may come from an edited file)
+    let n = ant.wires.len();
+    ins.wires.retain(|&w| w < n);
+    ins.wires.sort_unstable();
+    ins.wires.dedup();
+    let mut home = ins.source.filter(|(w, _)| *w < n && !ins.wires.contains(w));
+    let feed = t.a_wire;
+    let chained = ins.wires.contains(&feed) && t.b_wire != feed && ant.lines.iter().any(|o| o.a_wire == feed || o.b_wire == feed);
+    if chained {
+        for o in &mut ant.lines {
+            if o.a_wire == feed {
+                (o.a_wire, o.a_pos) = (t.b_wire, t.b_pos);
+            }
+            if o.b_wire == feed {
+                (o.b_wire, o.b_pos) = (t.b_wire, t.b_pos);
+            }
+        }
+        // a transformer that was put in at this one's feed wire takes over what stays
+        if let Some(next) = ant.lines.iter_mut().filter_map(|o| o.inserted.as_mut()).find(|o| o.source.is_some_and(|(w, _)| w == feed)) {
+            next.wires.extend(ins.wires.iter().filter(|w| **w != feed));
+            next.source = home;
+        }
+        ins.wires = vec![feed];
+        home = Some((t.b_wire, t.b_pos));
+    }
+    if let Some((wire, pos)) = home {
+        for s in ant.sources.iter_mut().filter(|s| ins.wires.contains(&s.wire)) {
+            (s.wire, s.pos) = (wire, pos);
+        }
+    }
+    for &w in ins.wires.iter().rev() {
+        ant.delete_wire(w);
+    }
 }
 
 /// The end point if `pos` on `wire` is one of its ends and nothing joins it there (no
@@ -596,5 +641,76 @@ mod feed_through_tests {
         let mut v = Antenna::example(3);
         super::feed_through_transformer(&mut v, 0, Transformer { ratio: 4.0, ..Transformer::default() });
         assert_eq!((v.wires.len(), v.lines[0].b_wire, v.lines[0].b_pos), (2, 0, 0.0));
+    }
+
+    fn end_fed() -> Antenna {
+        let mut a = Antenna::example(0);
+        a.freq_mhz = 7.1;
+        a.wires = vec![Wire::new([0.0, 0.0, 10.0], [20.0, 0.0, 10.0], 1e-3)];
+        a.ground.kind = GroundKind::Real;
+        a.engine = Engine::Galerkin;
+        a.sources = vec![Source { wire: 0, pos: 0.0, volts: 3.0, phase_deg: 20.0, ..Source::default() }];
+        a
+    }
+
+    #[test]
+    fn deleting_a_transformer_puts_the_antenna_back() {
+        use super::Counterpoise::*;
+        for cp in [None, Coax, Wire] {
+            let before = end_fed();
+            let mut a = before.clone();
+            let t = super::feed_through_transformer_with(&mut a, 0, Transformer::default(), cp).unwrap();
+            // a choke on the junction goes with it
+            a.loads.push(Load { wire: 1, pos: 0.5, kind: LoadKind::Choke(Choke::default()) });
+            // the same after saving and opening the file
+            let mut b = crate::nec_file::parse(&crate::nec_file::write(&a), "x").unwrap().ant;
+            super::remove_transformer(&mut a, t);
+            assert_eq!(a, before, "{cp:?}");
+            super::remove_transformer(&mut b, t);
+            assert_eq!((b.wires.len(), b.lines.len(), b.loads.len(), b.sources.len()), (1, 0, 0, 1), "{cp:?}");
+            assert_eq!((b.sources[0].wire, b.sources[0].pos), (0, 0.0));
+        }
+        // a centre-fed dipole
+        let before = Antenna::example(0);
+        let mut a = before.clone();
+        let t = super::feed_through_transformer(&mut a, 0, Transformer::default()).unwrap();
+        super::remove_transformer(&mut a, t);
+        assert_eq!(a, before);
+    }
+
+    #[test]
+    fn deleting_follows_renumbered_wires() {
+        // a wire drawn before the radiator and one after the transformer's: the first is
+        // deleted, the other stays
+        let mut a = end_fed();
+        a.wires.insert(0, Wire::new([0.0, 5.0, 10.0], [5.0, 5.0, 10.0], 1e-3));
+        a.sources[0].wire = 1;
+        let t = super::feed_through_transformer_with(&mut a, 0, Transformer::default(), super::Counterpoise::Coax).unwrap();
+        let own = Wire::new([0.0, 9.0, 10.0], [5.0, 9.0, 10.0], 1e-3);
+        a.wires.push(own.clone());
+        a.delete_wire(0);
+        super::remove_transformer(&mut a, t);
+        assert_eq!(a.wires, vec![end_fed().wires[0].clone(), own]);
+        assert_eq!(a.sources, end_fed().sources);
+    }
+
+    #[test]
+    fn deleting_one_of_two_transformers() {
+        // the second is put in at the first one's feed wire; deleted in either order, the
+        // antenna ends up as it was
+        let before = end_fed();
+        for order in [[1, 0], [0, 0]] {
+            let mut a = before.clone();
+            super::feed_through_transformer_with(&mut a, 0, Transformer::default(), super::Counterpoise::Coax).unwrap();
+            super::feed_through_transformer(&mut a, 0, Transformer { ratio: 1.0, ..Transformer::default() }).unwrap();
+            assert_eq!(a.wires.len(), 5);
+            super::remove_transformer(&mut a, order[0]);
+            // one transformer, still between the source and the junction
+            assert_eq!((a.wires.len(), a.lines.len()), (4, 1));
+            assert_eq!((a.lines[0].a_wire, a.lines[0].b_wire, a.sources[0].wire), (3, 1, 3));
+            assert!(crate::mom::calculate(&a).unwrap().result.z.re > 0.0);
+            super::remove_transformer(&mut a, order[1]);
+            assert_eq!(a, before);
+        }
     }
 }

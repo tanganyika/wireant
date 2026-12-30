@@ -267,6 +267,7 @@ pub fn parse(text: &str, file_name: &str) -> Result<Imported, String> {
     // exact lumped parts written by this program: index -> (shunt a, shunt b, series)
     let mut tl_parts: HashMap<usize, (Option<LoadKind>, Option<LoadKind>, Option<LoadKind>)> = HashMap::new();
     let mut tl_xfmr: HashMap<usize, (Transformer, bool)> = HashMap::new();
+    let mut tl_inserted: HashMap<usize, Inserted> = HashMap::new();
     let mut load_kinds: HashMap<usize, LoadKind> = HashMap::new();
     // plates: SM (or rectangular SP) gives corners 1 and 2, the next SC corner 3
     let mut plates: Vec<Plate> = Vec::new();
@@ -318,6 +319,14 @@ pub fn parse(text: &str, file_name: &str) -> Result<Imported, String> {
                         if let (Ok(i), Ok(t)) = (i.parse::<usize>(), serde_json::from_str::<(Transformer, bool)>(json)) {
                             if i >= 1 {
                                 tl_xfmr.insert(i - 1, t);
+                            }
+                        }
+                    }
+                } else if let Some(x) = c.strip_prefix("wireant inserted ") {
+                    if let Some((i, json)) = x.split_once(' ') {
+                        if let (Ok(i), Ok(ins)) = (i.parse::<usize>(), serde_json::from_str::<Inserted>(json)) {
+                            if i >= 1 {
+                                tl_inserted.insert(i - 1, ins);
                             }
                         }
                     }
@@ -715,6 +724,7 @@ pub fn parse(text: &str, file_name: &str) -> Result<Imported, String> {
                     t.series = None;
                     t.shunt_a = a;
                     t.shunt_b = b;
+                    t.inserted = tl_inserted.remove(&i);
                 }
                 ant.lines.push(t);
             }
@@ -830,6 +840,9 @@ pub fn write(ant: &Antenna) -> String {
     for (i, t) in ant.lines.iter().enumerate() {
         if let Some(x) = &t.transformer {
             cm(&mut o, &format!("wireant transformer {} {}", i + 1, serde_json::to_string(&(x, t.reversed)).unwrap_or_default()));
+        }
+        if let Some(ins) = &t.inserted {
+            cm(&mut o, &format!("wireant inserted {} {}", i + 1, serde_json::to_string(ins).unwrap_or_default()));
         }
     }
     // loads NEC has no card for (coax chokes, written as their L-C trap; ferrite chokes as
