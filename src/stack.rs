@@ -114,6 +114,9 @@ pub fn build(ant: &Antenna, l: &Layout) -> Result<Antenna, String> {
                 let mut tl = tl.clone();
                 tl.a_wire = map[tl.a_wire];
                 tl.b_wire = map[tl.b_wire];
+                if let Some(ins) = &mut tl.inserted {
+                    ins.renumber(|w| map.get(w).copied().filter(|&m| m != usize::MAX));
+                }
                 out.lines.push(tl);
             }
             for p in &ant.plates {

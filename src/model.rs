@@ -877,11 +877,34 @@ pub struct TLine {
     /// capacitor across the primary, say).  NEC's NT card.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub transformer: Option<Transformer>,
+    /// What putting this transformer in at the source changed, so that deleting it can put
+    /// the antenna back.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inserted: Option<Inserted>,
+}
+
+/// What feeding a source through a transformer added to the antenna (see
+/// `matching::feed_through_transformer_with`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Inserted {
+    /// The wires added: the feed wire, and any junction wire and counterpoise.
+    pub wires: Vec<usize>,
+    /// The wire and position the source was at; None once that wire is deleted.
+    pub source: Option<(usize, f64)>,
+}
+
+impl Inserted {
+    /// Renumbers the wires by `map`, dropping those it has no new number for.
+    pub fn renumber(&mut self, map: impl Fn(usize) -> Option<usize>) {
+        self.wires = self.wires.iter().filter_map(|&w| map(w)).collect();
+        self.source = self.source.and_then(|(w, pos)| Some((map(w)?, pos)));
+    }
 }
 
 impl TLine {
     pub fn new(a_wire: usize, a_pos: f64, b_wire: usize, b_pos: f64) -> TLine {
-        TLine { a_wire, a_pos, b_wire, b_pos, z0: 50.0, length: 0.0, vf: 1.0, loss_db: 0.0, reversed: false, shunt_a: None, shunt_b: None, series: None, transformer: None }
+        TLine { a_wire, a_pos, b_wire, b_pos, z0: 50.0, length: 0.0, vf: 1.0, loss_db: 0.0, reversed: false, shunt_a: None, shunt_b: None, series: None, transformer: None, inserted: None }
     }
 
     /// The lumped parts' admittances at `freq_hz`: the series part's (None for a line),
@@ -990,6 +1013,24 @@ pub fn pos_label(wire: usize, pos: f64) -> String {
 }
 
 impl Antenna {
+    /// Removes wire `i` with its sources, loads and lines, and renumbers the rest.
+    pub fn delete_wire(&mut self, i: usize) {
+        self.wires.remove(i);
+        let shift = |w: &mut usize| if *w > i { *w -= 1 };
+        self.sources.retain(|s| s.wire != i);
+        self.sources.iter_mut().for_each(|s| shift(&mut s.wire));
+        self.loads.retain(|l| l.wire != i);
+        self.loads.iter_mut().for_each(|l| shift(&mut l.wire));
+        self.lines.retain(|t| t.a_wire != i && t.b_wire != i);
+        for t in &mut self.lines {
+            shift(&mut t.a_wire);
+            shift(&mut t.b_wire);
+            if let Some(ins) = &mut t.inserted {
+                ins.renumber(|w| (w != i).then_some(if w > i { w - 1 } else { w }));
+            }
+        }
+    }
+
     pub fn lambda(&self) -> f64 {
         299.792458 / self.freq_mhz
     }

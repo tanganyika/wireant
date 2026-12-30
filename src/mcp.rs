@@ -182,7 +182,7 @@ impl Server {
                 if i >= self.ant.wires.len() {
                     return fail(format!("There is no wire {i}."));
                 }
-                delete_wire(&mut self.ant, i);
+                self.ant.delete_wire(i);
                 self.summary()
             }
             "fetch_terrain" => {
@@ -660,21 +660,6 @@ fn checked(a: Antenna) -> Result<Antenna, CallError> {
         return bad("transmission line", t.a_wire.max(t.b_wire));
     }
     Ok(a)
-}
-
-/// Removes wire `i` with its sources, loads and lines, and renumbers the rest.
-fn delete_wire(a: &mut Antenna, i: usize) {
-    a.wires.remove(i);
-    let shift = |w: &mut usize| if *w > i { *w -= 1 };
-    a.sources.retain(|s| s.wire != i);
-    a.sources.iter_mut().for_each(|s| shift(&mut s.wire));
-    a.loads.retain(|l| l.wire != i);
-    a.loads.iter_mut().for_each(|l| shift(&mut l.wire));
-    a.lines.retain(|t| t.a_wire != i && t.b_wire != i);
-    a.lines.iter_mut().for_each(|t| {
-        shift(&mut t.a_wire);
-        shift(&mut t.b_wire);
-    });
 }
 
 /// JSON Merge Patch (RFC 7396): objects merge, null removes, anything else replaces.
