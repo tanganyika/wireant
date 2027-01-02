@@ -9,7 +9,7 @@ SHA=$(printf '%s' "$2" | tr a-f A-F)
 DATE=$3
 OUT=$4
 ID=tanganyika.wireant
-MV=1.9.0
+MV=1.28.0
 URL=https://github.com/tanganyika/wireant/releases/download/v$VER/wireant-$VER-windows-x64-setup.exe
 mkdir -p "$OUT"
 
